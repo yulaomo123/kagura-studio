@@ -2,6 +2,16 @@
 
 一个**离线可用、完全开源**的安卓音乐制作 App（类 GarageBand 工作流）。单文件 HTML + Web Audio 引擎，套一层原生 WebView 壳打包成 APK；不需要 Gradle、不需要 Android Studio、不需要联网。
 
+## 界面预览
+
+| 多轨编排 | 钢琴卷帘 |
+|---|---|
+| ![编排](https://github.com/yulaomo123/kagura-studio/releases/download/v2.0/v2-01-tracks.png) | ![卷帘](https://github.com/yulaomo123/kagura-studio/releases/download/v2.0/v2-roll.png) |
+
+| Live Loops 与智能鼓机 | 混音台与效果器 |
+|---|---|
+| ![现场](https://github.com/yulaomo123/kagura-studio/releases/download/v2.0/v2-05-live.png) | ![混音](https://github.com/yulaomo123/kagura-studio/releases/download/v2.0/v2-06-mix.png) |
+
 ## 功能
 
 - **14 种离线乐器**：加性非谐原声钢琴、FM 电钢 Rhodes、Karplus-Strong 原声/电吉他与原声贝斯、弦乐合奏（JS DSP 实时生成采样缓冲）；风琴、合成贝斯、铺底、拨弦、主音、钟琴；808 与原声两套 12 件鼓组。
