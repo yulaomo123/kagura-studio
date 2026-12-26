@@ -2,6 +2,8 @@
 
 一个**离线可用、完全开源**的安卓音乐制作 App（类 GarageBand 工作流）。单文件 HTML + Web Audio 引擎，套一层原生 WebView 壳打包成 APK；不需要 Gradle、不需要 Android Studio、不需要联网。
 
+**📖 详细图文教程（含 4 个可跟做的示例）见 [docs/使用说明.md](docs/使用说明.md)**
+
 ## 界面预览
 
 | 多轨编排 | 钢琴卷帘 |

@@ -859,7 +859,7 @@ function boot(){
   $('#wStart').onclick=()=>$('#welcome').classList.remove('on');
   $('#wNew').onclick=()=>{$('#welcome').classList.remove('on');templateSheet();};
   renderAll();drawScope();
-  window.__KAGURA__={state,startPlay,stopPlay,exportWav,setView,menu,settingsSheet,helpSheet,templateSheet,applyOrientation,undo,redo,renderAll,getGraph:()=>graph};
+  window.__KAGURA__={state,startPlay,stopPlay,exportWav,setView,menu,settingsSheet,helpSheet,templateSheet,applyOrientation,undo,redo,renderAll,renderInstUI,renderLiveGrid,renderLoopList,getGraph:()=>graph};
 }
 boot();
 })();
