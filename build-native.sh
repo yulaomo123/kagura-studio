@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Kagura Studio 无 Gradle 原生 APK 七步构建（aapt2 + javac + d8 + apksig）
 set -e
-ROOT="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cygpath -m "$(cd "$(dirname "$0")" && pwd)" 2>/dev/null || echo "C:/Users/YULAO/Desktop/text 01/kagura-studio")"
 APP="$ROOT"
 TC="$ROOT/toolchain"
 BUILD="$ROOT/build-native"
 OUT="$ROOT/output"
 ALIAS="kagurastudio"
 PASS="kagurastudio"
-VERSION_CODE=4
-VERSION_NAME="2.0"
+VERSION_CODE=5
+VERSION_NAME="2.1"
 
 AAPT2="$TC/aapt2.exe"
 ANDROID_JAR="$TC/android-all.jar"
@@ -19,13 +19,13 @@ APKSIG="$TC/apksig-8.7.3.jar"
 rm -rf "$BUILD/pkg" "$BUILD/flat" "$BUILD/gen" "$BUILD/classes" "$BUILD/dex" "$BUILD/apk"
 mkdir -p "$BUILD/pkg/flat" "$BUILD/pkg/gen" "$BUILD/pkg/classes" "$BUILD/pkg/dex" "$BUILD/pkg/apk" "$OUT"
 
-echo "[1/7] 准备 aapt2"
+echo "[1/7] prepare aapt2"
 if [ ! -f "$AAPT2" ]; then
-  python -c "import zipfile;z=zipfile.ZipFile(r'$TC/aapt2-8.13.2-14304508-windows.jar');open(r'$AAPT2','wb').write(z.read('aapt2.exe'))"
+  python -c "import zipfile;z=zipfile.ZipFile(r'$TC/aapt2-8.13.2-14304508-windows.jar');open(r'$TC/aapt2.exe','wb').write(z.read('aapt2.exe'))"
 fi
 chmod +x "$AAPT2" 2>/dev/null || true
 
-echo "[2/7] 编译资源"
+echo "[2/7] compile resources"
 if [ ! -f "$APP/app/src/main/res/mipmap-hdpi/ic_launcher.png" ]; then
   python scripts/gen_icons.py
 fi
@@ -44,18 +44,18 @@ echo "[3/7] aapt2 link (versionCode=$VERSION_CODE, versionName=$VERSION_NAME)"
   -o "$BUILD/pkg/apk/base.apk" \
   "$BUILD/pkg/flat/resources.zip"
 
-echo "[4/7] javac 编译 Java"
+echo "[4/7] javac"
 javac -encoding UTF-8 -source 8 -target 8 -cp "$ANDROID_JAR" -d "$BUILD/pkg/classes" \
   "$BUILD/pkg/gen/com/kagura/studio/R.java" \
   "$APP/app/src/main/java/com/kagura/studio/MainActivity.java"
 
-echo "[5/7] d8 生成 classes.dex"
+echo "[5/7] d8 dex"
 mapfile -t CLASSES < <(find "$BUILD/pkg/classes" -name "*.class")
-echo "  class 文件: ${#CLASSES[@]}"
+echo "  class files: ${#CLASSES[@]}"
 java -cp "$R8" com.android.tools.r8.D8 --lib "$ANDROID_JAR" --min-api 21 \
   --output "$BUILD/pkg/dex" "${CLASSES[@]}"
 
-echo "[6/7] 打包 dex 与 assets"
+echo "[6/7] package dex + assets"
 cp "$BUILD/pkg/apk/base.apk" "$BUILD/pkg/final.apk"
 python -c "
 import zipfile, os
@@ -68,10 +68,10 @@ for root,dirs,files in os.walk(assets):
         rel=os.path.relpath(full,assets).replace(os.sep,'/')
         z.write(full,'assets/'+rel)
 z.close()
-print('  打包完成')
+print('  packaged')
 "
 
-echo "[7/7] 签名"
+echo "[7/7] sign"
 if [ ! -f "$APP/signing/release.jks" ]; then
   mkdir -p "$APP/signing"
   keytool -genkeypair -keystore "$APP/signing/release.jks" \
@@ -103,15 +103,15 @@ public class SignApk {
     new ApkSigner.Builder(Collections.singletonList(cfg))
         .setInputApk(new File(args[0])).setOutputApk(new File(args[1]))
         .setMinSdkVersion(21).build().sign();
-    System.out.println("  签名完成");
+    System.out.println("  signed");
   }
 }
 JAVAEOF
 javac -cp "$APKSIG" -d "$BUILD/pkg" "$BUILD/pkg/SignApk.java"
 java -cp "$BUILD/pkg;$APKSIG" SignApk "$BUILD/pkg/final.apk" "$BUILD/pkg/final-signed.apk" "$ALIAS" "$APP/signing/temp.p12" "$PASS"
 
-APK="$OUT/KaguraStudio-v2.0.apk"
+APK="$OUT/KaguraStudio-v2.1.apk"
 cp "$BUILD/pkg/final-signed.apk" "$APK"
-echo "=== 完成 ==="
+echo "=== done ==="
 ls -lh "$APK"
 "$AAPT2" dump badging "$APK" 2>&1 | grep -E "package:|application-label:|launchable-activity:|sdkVersion:"

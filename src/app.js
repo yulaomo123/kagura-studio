@@ -26,6 +26,8 @@ const state={
 let graph=null,ctx=null,schedTimer=null,rafId=null,saveTimer=null,toastTimer=null,previewTimer=null;
 let stepDur=60/state.bpm/4,audioTrackBuffers={},sampleCache={};
 const undoStack=[],redoStack=[];
+let vuBars=null,scopeCanvas=null,freqData=null,liveBars=null,frameCount=0;
+const buzz=ms=>{try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}};
 
 /* ==================== Utils ==================== */
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),1900);}
@@ -276,22 +278,31 @@ function frame(){if(!state.playing)return;
   if(raw>=totalSteps()){if(state.loop){state.startStep=0;state.playStart=ctx.currentTime-(raw-totalSteps())*stepDur;}else{stopPlay(false);return;}}
   state.playhead=((state.startStep+(ctx.currentTime-state.playStart)/stepDur)%totalSteps()+totalSteps())%totalSteps();
   const st=Math.floor(state.playhead);
-  if(st!==state.lastVisStep){state.lastVisStep=st;state.cursorStep=st;renderTrackHeads();drawRoll();updateLiveProgress();}
-  updateTimeDisp(state.playhead);drawVU();if(state.view==='mix')drawScope();rafId=requestAnimationFrame(frame);
+  frameCount++;
+  if(st!==state.lastVisStep){state.lastVisStep=st;state.cursorStep=st;renderTrackHeads();updateLiveProgress();}
+  if(frameCount%2===0){updateTimeDisp(state.playhead);drawVU();
+    if(state.view==='roll')drawRoll();
+    if(state.view==='mix')drawScope();
+    if(state.view==='live')updateLiveProgress();}
+  rafId=requestAnimationFrame(frame);
 }
 function updateTimeDisp(sf){const s=Math.floor(sf)%totalSteps(),bar=Math.floor(s/16);
   $('#timeDisp').textContent=(bar+1)+'.'+(Math.floor((s%16)/4)+1)+'.'+(s%4+1);
   $('#barDisp').textContent='第 '+(bar+1)+' 小节';if(bar!==state.lastBar){state.lastBar=bar;}}
-function drawVU(){const bs=$$('#vu i');if(!graph||!state.playing){bs.forEach(b=>b.style.height='4px');return;}
-  const d=new Uint8Array(graph.analyser.frequencyBinCount);graph.analyser.getByteFrequencyData(d);
-  let s=0;for(let i=0;i<40;i++)s+=d[i];const l=clamp(s/40/190,0,1);
-  bs.forEach((b,i)=>{b.style.height=(4+l*(6+i*.85))+'px';b.style.background=l>.78?'#f17494':(l>.55?'#e9b96e':'#43cbb8');});}
-function drawScope(){const c=$('#scope');if(!c)return;const x=c.getContext('2d'),w=c.width,h=c.height;
+function drawVU(force){if(!vuBars)vuBars=$$('#vu i');
+  if(!graph||!state.playing){if(force)vuBars.forEach(b=>b.style.height='4px');return;}
+  if(!freqData||freqData.length!==graph.analyser.frequencyBinCount)freqData=new Uint8Array(graph.analyser.frequencyBinCount);
+  graph.analyser.getByteFrequencyData(freqData);
+  let s=0;for(let i=0;i<40;i++)s+=freqData[i];const l=clamp(s/40/190,0,1);
+  vuBars.forEach((b,i)=>{b.style.height=(4+l*(6+i*.85))+'px';b.style.background=l>.78?'#f17494':(l>.55?'#e9b96e':'#43cbb8');});}
+function drawScope(){if(!scopeCanvas)scopeCanvas=$('#scope');if(!scopeCanvas)return;
+  const x=scopeCanvas.getContext('2d'),w=scopeCanvas.width,h=scopeCanvas.height;
   x.clearRect(0,0,w,h);x.strokeStyle='rgba(255,255,255,.05)';for(let i=1;i<4;i++){x.beginPath();x.moveTo(0,h*i/4);x.lineTo(w,h*i/4);x.stroke();}
   if(!graph){x.fillStyle='rgba(141,147,166,.5)';x.font='22px sans-serif';x.textAlign='center';x.fillText('点击播放显示实时频谱',w/2,h/2+7);return;}
-  const d=new Uint8Array(graph.analyser.frequencyBinCount);graph.analyser.getByteFrequencyData(d);
+  if(!freqData||freqData.length!==graph.analyser.frequencyBinCount)freqData=new Uint8Array(graph.analyser.frequencyBinCount);
+  graph.analyser.getByteFrequencyData(freqData);
   const n=64,bw=w/n,g=x.createLinearGradient(0,h,0,0);g.addColorStop(0,'#43cbb8');g.addColorStop(.55,'#e9b96e');g.addColorStop(1,'#f17494');x.fillStyle=g;
-  for(let i=0;i<n;i++){const v=d[Math.floor(i*1.3)]/255,bh=Math.max(2,v*h*.9);x.beginPath();rrect(x,i*bw+1,h-bh,bw-3,bh,2);x.fill();}}
+  for(let i=0;i<n;i++){const v=freqData[Math.floor(i*1.3)]/255,bh=Math.max(2,v*h*.9);x.beginPath();rrect(x,i*bw+1,h-bh,bw-3,bh,2);x.fill();}}
 
 /* ==================== Render: Tracks ==================== */
 function renderBars(){const el=$('#barRow');el.innerHTML='';
@@ -337,7 +348,7 @@ function renderTracks(){state.tracks.forEach(ensureSteps);const el=$('#trackList
       const gi=base+(+c.dataset.i);state.selId=t.id;state.cursorStep=gi;pushUndo();
       const val=t.type==='drums'?state.drum:state.note,ev=t.steps[gi];
       if(ev&&(Array.isArray(ev.n)?ev.n[0]:ev.n)===val)t.steps[gi]=null;else t.steps[gi]={n:val,v:state.vel,l:2};
-      ensureAudio();if(t.steps[gi])triggerStep(t,gi,ctx.currentTime+.01,graph);
+      buzz(10);ensureAudio();if(t.steps[gi])triggerStep(t,gi,ctx.currentTime+.01,graph);
       renderTracks();renderNoteBar();renderInstTarget();drawRoll();markDirty();});
     el.appendChild(card);});
   renderTrackHeads();}
@@ -521,7 +532,7 @@ function renderPlaySurface(){
     el.innerHTML='<div class="card-title">打击垫 · 12 件鼓</div><div class="pads" id="pads"></div>';
     const pd=$('#pads');DATA.drums.forEach((d,i)=>{const b=document.createElement('button');b.className='pad';
       b.innerHTML='<span class="pnum">0'+(i+1)+'</span><b>'+d.name+'</b><small>'+d.en+'</small>';
-      b.addEventListener('pointerdown',e=>{e.preventDefault();ensureAudio();b.classList.add('down');
+      b.addEventListener('pointerdown',e=>{e.preventDefault();ensureAudio();b.classList.add('down');buzz(12);
         liveNote(i,e.pointerId);setTimeout(()=>b.classList.remove('down'),130);});pd.appendChild(b);});return;
   }
   const base=12*(state.octave+1),wOff=[0,2,4,5,7,9,11],whites=[],blacks=[];
@@ -533,24 +544,26 @@ function renderPlaySurface(){
     const wb=Math.floor(b.k/12)*7+wOff.filter(x=>x<b.k%12).length;
     k.style.left='calc('+(wb/14*100).toFixed(3)+'% - 2.95%)';k.textContent=NOTE[b.m%12];piano.appendChild(k);});
   piano.addEventListener('pointerdown',e=>{const key=e.target.closest('[data-m]');if(!key)return;e.preventDefault();
-    key.classList.add('down');liveNote(+key.dataset.m,e.pointerId);});
+    key.classList.add('down');buzz(8);liveNote(+key.dataset.m,e.pointerId);});
 }
 
 /* ==================== Live Loops / Smart Drums / Loop Library ==================== */
 function renderLiveGrid(){
-  const el=$('#liveGrid');el.innerHTML='';
+  const el=$('#liveGrid');el.innerHTML='';liveBars=null;
   state.liveCells.forEach((c,i)=>{
     const loop=c?DATA.loops.find(l=>l.id===c.loopId):null,col=loop?loop.color:'#5d6375';
     const b=document.createElement('button');b.className='live-cell'+(c&&c.on?' on':'');b.style.setProperty('--lc',col);
     b.innerHTML='<div class="lc-n">'+(loop?esc(loop.name):'空槽 '+(i+1))+'</div><div class="lc-s">'+(loop?(c.on?'播放中':loop.cat):'点此选中')+'</div><div class="lc-bar"><i></i></div>';
     b.onclick=()=>{
       if(!loop){state.slot=i;toast('已选空格 '+(i+1)+'，去下方乐段库点 +');renderLoopList();return;}
-      ensureAudio();pushUndo();c.on=!c.on;state.slot=null;renderLiveGrid();markDirty();
+      ensureAudio();pushUndo();c.on=!c.on;state.slot=null;buzz(15);renderLiveGrid();markDirty();
     };el.appendChild(b);});
   updateLiveProgress();
 }
-function updateLiveProgress(){if(state.view!=='live')return;const p=(state.playhead%16)/16;
-  $$('#liveGrid .live-cell .lc-bar i').forEach((bar,i)=>{const c=state.liveCells[i];bar.style.width=(c&&c.on)?(p*100)+'%':'0%';});}
+function updateLiveProgress(){if(state.view!=='live')return;
+  if(!liveBars||liveBars.length!==state.liveCells.length)liveBars=$$('#liveGrid .live-cell .lc-bar i');
+  const p=(state.playhead%16)/16;
+  liveBars.forEach((bar,i)=>{const c=state.liveCells[i];bar.style.width=(c&&c.on)?(p*100)+'%':'0%';});}
 function renderSmart(){
   const el=$('#smartCard');el.innerHTML='<div class="pill-row" id="smartStyles" style="margin-bottom:10px"></div>'+
     '<div style="display:flex;align-items:center;gap:9px;margin-bottom:10px"><span style="font-size:10px;color:var(--muted)">密度</span>'+
@@ -631,7 +644,7 @@ function renderMix(){
     row.querySelector('.mv').oninput=e=>{t.vol=+e.target.value;syncNodes();row.querySelector('.tnum').textContent=t.vol+'%';markDirty();};
     row.querySelector('.mp').oninput=e=>{t.pan=+e.target.value;e.target.nextElementSibling.textContent=t.pan;markDirty();};
     $$('.knob-dial',row).forEach(k=>{const key=k.dataset.k;k.onclick=()=>{
-      t.fx=fxDef(t.fx);const step=key.startsWith('eq')?20:15;
+      buzz(12);t.fx=fxDef(t.fx);const step=key.startsWith('eq')?20:15;
       if(key.startsWith('eq')){let v=t.fx[key]+step;if(v>100)v=-100;t.fx[key]=v;}
       else{t.fx[key]=t.fx[key]>=90?0:t.fx[key]+step;}
       k.setAttribute('style',dial(t.fx[key]));syncNodes();markDirty();toast(key+' '+t.fx[key]);};});
@@ -695,7 +708,7 @@ function menu(){
     '<button class="opt" id="mBpm"><svg viewBox="0 0 24 24">'+IC.bpm+'</svg><div>速度与摇摆<small>当前 '+state.bpm+' BPM · 摇摆 '+Math.round(state.swing*100)+'%</small></div></button>'+
     '<button class="opt" id="mRename"><svg viewBox="0 0 24 24">'+IC.save+'</svg><div>重命名工程<small>当前：'+esc(state.name)+'</small></div></button>'+
     '<button class="opt" id="mDemo"><svg viewBox="0 0 24 24">'+IC.new+'</svg><div>恢复演示曲 Midnight Neon<small>载入 5 轨示例工程</small></div></button>'+
-    '<div style="font-size:10px;color:var(--dim);text-align:center;margin-top:10px;line-height:1.6">KAGURA STUDIO v2.0 · 全离线 Web Audio<br>数据仅存本机，不联网、不上传</div>');
+    '<div style="font-size:10px;color:var(--dim);text-align:center;margin-top:10px;line-height:1.6">KAGURA STUDIO v2.1 · 全离线 Web Audio<br>数据仅存本机，不联网、不上传</div>');
   $('#shClose').onclick=closeSheet;$('#mSettings').onclick=settingsSheet;$('#mNew').onclick=templateSheet;
   $('#mExport').onclick=()=>{closeSheet();exportWav();};$('#mAdd').onclick=addTrackSheet;
   $('#mBpm').onclick=bpmSheet;$('#mRename').onclick=renameSheet;
@@ -826,7 +839,7 @@ function boot(){
   state.tracks.forEach(t=>{if(!t.instId)t.instId=t.type==='drums'?'drum808':'rhodes';t.fx=fxDef(t.fx);});
   try{const st=localStorage.getItem('kagura_settings_v1');if(st){const o=JSON.parse(st);if(o&&o.orientation)state.orientation=o.orientation;}}catch(e){}
   applyOrientation(state.orientation,true);state.tracks.forEach(ensureSteps);
-  $('#playBtn').onclick=()=>state.playing?stopPlay(false):startPlay();
+  $('#playBtn').onclick=()=>{buzz(state.playing?20:35);state.playing?stopPlay(false):startPlay();};
   $('#loopBtn').onclick=()=>{state.loop=!state.loop;$('#loopBtn').classList.toggle('on',state.loop);toast(state.loop?'循环已开启':'循环已关闭');};
   $('#metroBtn').onclick=()=>{state.metro=!state.metro;$('#metroBtn').classList.toggle('on',state.metro);toast(state.metro?'节拍器已开启':'节拍器已关闭');};
   $('#recBtn').onclick=toggleRecord;$('#menuBtn').onclick=menu;$('#helpBtn').onclick=helpSheet;$('#bpmChip').onclick=bpmSheet;
