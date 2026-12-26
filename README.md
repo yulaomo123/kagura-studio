@@ -2,26 +2,33 @@
 
 一个**离线可用、完全开源**的安卓音乐制作 App（类 GarageBand 工作流）。单文件 HTML + Web Audio 引擎，套一层原生 WebView 壳打包成 APK；不需要 Gradle、不需要 Android Studio、不需要联网。
 
-**📖 详细图文教程（含 4 个可跟做的示例）见 [docs/使用说明.md](docs/使用说明.md)**
+**📖 详细图文教程（含 5 个可跟做的示例）见 [docs/使用说明.md](docs/使用说明.md)**；示例工程文件在 [examples/](examples/)，通过 App 菜单「导出 / 导入工程」粘贴导入。
+
+## 功能
+
+- **15 种离线乐器**：加性非谐原声钢琴、FM 电钢 Rhodes、Karplus-Strong 原声/电吉他与原声贝斯、弦乐合奏（JS DSP 实时生成采样缓冲）；风琴、合成贝斯、铺底、拨弦、主音、钟琴；808 与原声两套 12 件鼓组；**人声采样**（录音自动截段 + 基音检测，键盘弹奏变调）。
 
 ## 界面预览
 
 | 多轨编排 | 钢琴卷帘 |
 |---|---|
-| ![编排](https://github.com/yulaomo123/kagura-studio/releases/download/v2.0/v2-01-tracks.png) | ![卷帘](https://github.com/yulaomo123/kagura-studio/releases/download/v2.0/v2-roll.png) |
+| ![编排](https://github.com/yulaomo123/kagura-studio/releases/download/v2.2/02-tracks.png) | ![卷帘](https://github.com/yulaomo123/kagura-studio/releases/download/v2.2/03-roll.png) |
 
 | Live Loops 与智能鼓机 | 混音台与效果器 |
 |---|---|
-| ![现场](https://github.com/yulaomo123/kagura-studio/releases/download/v2.0/v2-05-live.png) | ![混音](https://github.com/yulaomo123/kagura-studio/releases/download/v2.0/v2-06-mix.png) |
+| ![现场](https://github.com/yulaomo123/kagura-studio/releases/download/v2.2/06-live.png) | ![混音](https://github.com/yulaomo123/kagura-studio/releases/download/v2.2/07-mix.png) |
 
-## 功能
+| 人声采样（v2.2） | 时间线剪辑（v2.2） |
+|---|---|
+| ![采样](https://github.com/yulaomo123/kagura-studio/releases/download/v2.2/13-sampler.png) | ![时间线](https://github.com/yulaomo123/kagura-studio/releases/download/v2.2/14-timeline.png) |
 
-- **14 种离线乐器**：加性非谐原声钢琴、FM 电钢 Rhodes、Karplus-Strong 原声/电吉他与原声贝斯、弦乐合奏（JS DSP 实时生成采样缓冲）；风琴、合成贝斯、铺底、拨弦、主音、钟琴；808 与原声两套 12 件鼓组。
 - **多轨编排**：4 小节 × 16 分音符步进网格，静音 / 独奏 / 轨序调整 / 音量，撤销重做。
 - **钢琴卷帘**：点空格加音符、拖动改位置与音高、拖右缘改时值、力度编辑、量化、复制/清空小节。
+- **滑动连奏**：键盘与鼓垫支持按住滑动连续触发（刮奏 / 连敲）。
+- **时间线剪辑（PR 式）**：轨道泳道显示音频波形块与乐句块，拖动移动、边缘修剪、分割、复制、删除。
 - **每轨效果链**：低/中/高 EQ、压缩、失真、延迟、混响，带旁通开关；母带 EQ + 压缩 + 软限幅 + 实时频谱。
 - **Live Loops 与智能鼓机**：16 格现场循环按小节对齐叠加，可一键固化为普通轨道；6 种风格按密度生成鼓轨；12 个内置循环乐段。
-- **录音与导出**：麦克风录音生成音频轨；OfflineAudioContext 离线渲染立体声 WAV，安卓端自动存到 `Music/Kagura Studio`。
+- **录音与导出**：麦克风录音写入时间线（多 clip 可叠加修剪）；工程可导出/导入 JSON 文本（见 `examples/`）；OfflineAudioContext 离线渲染立体声 WAV，安卓端自动存到 `Music/Kagura Studio`。
 - **设置与引导**：跟随系统 / 固定竖屏 / 固定横屏（横屏双列布局）；4 套工程模板；首次启动三步引导与内置帮助；自动本地保存并兼容 v1 工程迁移。
 
 ## 目录结构

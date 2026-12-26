@@ -293,6 +293,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
     <button class="tab" data-v="roll"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v6M15 10v10"/></svg>卷帘</button>
     <button class="tab" data-v="inst"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 5v9M12 5v9M17 5v9"/></svg>乐器</button>
     <button class="tab" data-v="live"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>现场</button>
+    <button class="tab" data-v="timeline"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 18M8 16.5L20 6M12 12h8"/></svg>时间线</button>
     <button class="tab" data-v="mix"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>混音</button>
   </nav>
 
@@ -335,6 +336,13 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
       <div id="loopList"></div>
     </div>
 
+    <div class="view" id="v-timeline">
+      <div class="sec-head"><span class="sec-title">时间线 · 拖拽剪辑</span><span class="tr-tag" id="tlSelInfo">未选中片段</span></div>
+      <p class="hint">音频块：拖动移动、拖左右边缘修剪、✂ 分割；乐句块（小节）：拖到其他小节自动换位。支持撤销。</p>
+      <div class="roll-tools" id="tlTools"></div>
+      <div class="roll-wrap"><canvas id="tlCanvas" style="touch-action:none"></canvas></div>
+    </div>
+
     <div class="view" id="v-mix">
       <div class="sec-head"><span class="sec-title">调音台与效果器</span><span class="tr-tag">MASTER</span></div>
       <p class="hint">每轨独立三段 EQ、压缩、失真、延迟、混响；点旋钮循环调档，也可拖动滑块细调。</p>
@@ -350,6 +358,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
     <button data-v="roll"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v6M15 10v10"/></svg>卷帘</button>
     <button data-v="inst"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 5v14M12 5v14M17 5v14"/></svg>乐器</button>
     <button data-v="live"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>现场</button>
+    <button data-v="timeline"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 18M8 16.5L20 6M12 12h8"/></svg>时间线</button>
     <button data-v="mix"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>混音</button>
   </nav>
 </div>

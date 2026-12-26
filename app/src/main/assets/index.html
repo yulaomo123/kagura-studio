@@ -293,6 +293,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
     <button class="tab" data-v="roll"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v6M15 10v10"/></svg>卷帘</button>
     <button class="tab" data-v="inst"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 5v9M12 5v9M17 5v9"/></svg>乐器</button>
     <button class="tab" data-v="live"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>现场</button>
+    <button class="tab" data-v="timeline"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 18M8 16.5L20 6M12 12h8"/></svg>时间线</button>
     <button class="tab" data-v="mix"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>混音</button>
   </nav>
 
@@ -335,6 +336,13 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
       <div id="loopList"></div>
     </div>
 
+    <div class="view" id="v-timeline">
+      <div class="sec-head"><span class="sec-title">时间线 · 拖拽剪辑</span><span class="tr-tag" id="tlSelInfo">未选中片段</span></div>
+      <p class="hint">音频块：拖动移动、拖左右边缘修剪、✂ 分割；乐句块（小节）：拖到其他小节自动换位。支持撤销。</p>
+      <div class="roll-tools" id="tlTools"></div>
+      <div class="roll-wrap"><canvas id="tlCanvas" style="touch-action:none"></canvas></div>
+    </div>
+
     <div class="view" id="v-mix">
       <div class="sec-head"><span class="sec-title">调音台与效果器</span><span class="tr-tag">MASTER</span></div>
       <p class="hint">每轨独立三段 EQ、压缩、失真、延迟、混响；点旋钮循环调档，也可拖动滑块细调。</p>
@@ -350,6 +358,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
     <button data-v="roll"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v6M15 10v10"/></svg>卷帘</button>
     <button data-v="inst"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 5v14M12 5v14M17 5v14"/></svg>乐器</button>
     <button data-v="live"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>现场</button>
+    <button data-v="timeline"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 18M8 16.5L20 6M12 12h8"/></svg>时间线</button>
     <button data-v="mix"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>混音</button>
   </nav>
 </div>
@@ -367,7 +376,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 <script>
 (function(){
 'use strict';
-const DATA={"instruments":[{"id":"piano","name":"原声钢琴","cat":"键盘","color":"#f3d08a","engine":"piano"},{"id":"rhodes","name":"电钢 Rhodes","cat":"键盘","color":"#43cbb8","engine":"rhodes"},{"id":"organ","name":"复古风琴","cat":"键盘","color":"#e8d06a","engine":"organ"},{"id":"guitar","name":"原声吉他","cat":"吉他","color":"#e9a86e","engine":"guitar"},{"id":"electrics","name":"清音电吉他","cat":"吉他","color":"#f17494","engine":"electrics"},{"id":"bass","name":"原声贝斯","cat":"贝斯","color":"#8b7bf6","engine":"bass"},{"id":"sub","name":"合成贝斯","cat":"贝斯","color":"#6f63e8","engine":"synth","preset":"bass"},{"id":"strings","name":"弦乐合奏","cat":"弦乐","color":"#c3a0ff","engine":"strings"},{"id":"pad","name":"模拟铺底","cat":"合成","color":"#5ea0ff","engine":"synth","preset":"pad"},{"id":"pluck","name":"霓虹拨弦","cat":"合成","color":"#43cbb8","engine":"synth","preset":"pluck"},{"id":"lead","name":"主音合成","cat":"合成","color":"#f17494","engine":"synth","preset":"lead"},{"id":"bell","name":"玻璃钟琴","cat":"合成","color":"#f7dcab","engine":"synth","preset":"bell"},{"id":"drum808","name":"808 鼓机","cat":"鼓组","color":"#f3a257","engine":"drums"},{"id":"drumAcoustic","name":"原声鼓组","cat":"鼓组","color":"#e8d06a","engine":"drums"}],"drums":[{"name":"底鼓","en":"KICK","color":"#f3a257"},{"name":"军鼓","en":"SNARE","color":"#f17494"},{"name":"闭镲","en":"C-HAT","color":"#e8d06a"},{"name":"开镲","en":"O-HAT","color":"#e8d06a"},{"name":"拍手","en":"CLAP","color":"#43cbb8"},{"name":"低通","en":"TOM L","color":"#8b7bf6"},{"name":"中通","en":"TOM M","color":"#8b7bf6"},{"name":"高通","en":"TOM H","color":"#8b7bf6"},{"name":"边击","en":"RIM","color":"#5ea0ff"},{"name":"吊镲","en":"CRASH","color":"#f7dcab"},{"name":"叮镲","en":"RIDE","color":"#e8d06a"},{"name":"沙锤","en":"SHAKER","color":"#f7dcab"}],"loops":[{"id":"neon_drums","name":"霓虹鼓组","cat":"鼓组","bpm":92,"key":"—","color":"#f3a257","instId":"drum808","seed":11,"pattern":[[0,0,0.95],[8,0,0.88],[4,1,0.84],[12,1,0.86],[6,0,0.62],[0,2,0.5],[2,2,0.34],[4,2,0.5],[6,2,0.34],[8,2,0.5],[10,2,0.34],[12,2,0.5],[14,2,0.34]]},{"id":"lofi_break","name":"Lo-Fi 碎拍","cat":"鼓组","bpm":84,"key":"—","color":"#e8d06a","instId":"drumAcoustic","seed":27,"pattern":[[0,0,0.9],[3,2,0.28],[6,0,0.55],[7,1,0.72],[10,2,0.3],[12,1,0.78],[14,0,0.6],[15,2,0.26],[12,4,0.36]]},{"id":"trap_hats","name":"陷阱节拍","cat":"鼓组","bpm":140,"key":"—","color":"#f17494","instId":"drum808","seed":43,"pattern":[[0,0,0.92],[6,0,0.7],[10,0,0.76],[8,1,0.82],[0,2,0.42],[1,2,0.3],[2,2,0.45],[4,2,0.38],[5,2,0.28],[7,2,0.42],[9,2,0.34],[11,2,0.4],[12,2,0.48],[14,3,0.5],[15,2,0.42]]},{"id":"house_groove","name":"浩室四拍","cat":"鼓组","bpm":124,"key":"—","color":"#5ea0ff","instId":"drumAcoustic","seed":61,"pattern":[[0,0,0.95],[4,0,0.9],[8,0,0.92],[12,0,0.9],[4,4,0.65],[12,4,0.65],[2,3,0.45],[6,3,0.45],[10,3,0.45],[14,3,0.45],[0,11,0.3],[4,11,0.3],[8,11,0.3],[12,11,0.3]]},{"id":"deep_bass","name":"深潜贝斯","cat":"贝斯","bpm":92,"key":"A min","color":"#8b7bf6","instId":"bass","seed":59,"pattern":[[0,33,0.9],[6,33,0.7],[10,45,0.6],[14,40,0.72]]},{"id":"warm_keys","name":"暖调电钢","cat":"和弦","bpm":92,"key":"A min","color":"#43cbb8","instId":"rhodes","seed":73,"pattern":[[0,[57,60,64],0.76],[6,[57,60,64],0.54],[11,[57,60,64],0.62]]},{"id":"piano_ballad","name":"叙事钢琴","cat":"和弦","bpm":76,"key":"C maj","color":"#f3d08a","instId":"piano","seed":83,"pattern":[[0,[48,55,60,64],0.75],[4,67,0.55],[8,[53,60,65,69],0.72],[12,72,0.5]]},{"id":"glass_arp","name":"玻璃琶音","cat":"旋律","bpm":110,"key":"C maj","color":"#5ea0ff","instId":"pluck","seed":89,"pattern":[[0,72,0.7],[2,76,0.62],[4,79,0.68],[6,84,0.58],[8,79,0.66],[10,76,0.6],[12,74,0.64],[14,79,0.7]]},{"id":"air_pad","name":"氛围铺底","cat":"和弦","bpm":80,"key":"F maj","color":"#c3a0ff","instId":"pad","seed":101,"pattern":[[0,[53,57,60,64],0.68],[8,[55,59,62,65],0.62]]},{"id":"bell_drop","name":"钟琴点缀","cat":"旋律","bpm":96,"key":"A min","color":"#f7dcab","instId":"bell","seed":131,"pattern":[[0,81,0.62],[3,84,0.5],[7,88,0.55],[10,84,0.48],[14,79,0.6]]},{"id":"acoustic_strum","name":"吉他扫弦","cat":"吉他","bpm":96,"key":"G maj","color":"#e9a86e","instId":"guitar","seed":149,"pattern":[[0,[55,59,62,67],0.7],[6,[55,59,62,67],0.55],[8,[57,60,64,67],0.68],[14,[55,59,62,67],0.6]]},{"id":"sub_pulse","name":"低频脉冲","cat":"贝斯","bpm":124,"key":"F min","color":"#6f63e8","instId":"sub","seed":163,"pattern":[[0,41,0.9],[3,41,0.65],[6,41,0.75],[8,48,0.8],[11,44,0.7],[14,41,0.72]]}],"smartStyles":[{"id":"pop","name":"流行 Pop","bpm":100,"kick":[0,8,10],"snare":[4,12],"hat":[0,2,4,6,8,10,12,14]},{"id":"rock","name":"摇滚 Rock","bpm":128,"kick":[0,3,8,10],"snare":[4,12],"hat":[0,2,4,6,8,10,12,14]},{"id":"hiphop","name":"嘻哈 Hip-Hop","bpm":90,"kick":[0,6,10],"snare":[4,12],"hat":[0,2,4,6,8,10,12,14,15]},{"id":"edm","name":"电子 EDM","bpm":126,"kick":[0,4,8,12],"snare":[4,12],"hat":[2,6,10,14]},{"id":"lofi","name":"Lo-Fi","bpm":82,"kick":[0,7,10],"snare":[4,12],"hat":[0,3,6,9,12,15]},{"id":"trap","name":"陷阱 Trap","bpm":140,"kick":[0,6,10],"snare":[8],"hat":[0,1,2,4,6,7,9,11,12,14,15]}],"templates":[{"id":"blank","name":"空白工程","desc":"从零开始，只留一条钢琴轨","bpm":100,"tracks":[{"id":"t0","name":"原声钢琴","type":"inst","instId":"piano","color":"#f3d08a","vol":80,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":12,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]}]},{"id":"band","name":"流行乐队","desc":"原声鼓 + 贝斯 + 钢琴 + 吉他","bpm":100,"tracks":[{"id":"b0","name":"原声鼓组","type":"drums","instId":"drumAcoustic","color":"#e8d06a","vol":82,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":0,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"b1","name":"原声贝斯","type":"inst","instId":"bass","color":"#8b7bf6","vol":78,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":20,"drive":0,"delay":0,"reverb":0,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"b2","name":"原声钢琴","type":"inst","instId":"piano","color":"#f3d08a","vol":72,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":15,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"b3","name":"原声吉他","type":"inst","instId":"guitar","color":"#e9a86e","vol":68,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":12,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]}]},{"id":"edm","name":"电子舞曲","desc":"808 鼓 + 合成贝斯 + 铺底 + 主音","bpm":126,"tracks":[{"id":"e0","name":"808 鼓机","type":"drums","instId":"drum808","color":"#f3a257","vol":84,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":0,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"e1","name":"合成贝斯","type":"inst","instId":"sub","color":"#6f63e8","vol":80,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":12,"delay":0,"reverb":0,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"e2","name":"模拟铺底","type":"inst","instId":"pad","color":"#5ea0ff","vol":68,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":35,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"e3","name":"主音合成","type":"inst","instId":"lead","color":"#f17494","vol":70,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":30,"reverb":22,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]}]},{"id":"vocal","name":"人声弹唱","desc":"吉他 + 钢琴 + 预留人声录音轨","bpm":88,"tracks":[{"id":"v0","name":"原声吉他","type":"inst","instId":"guitar","color":"#e9a86e","vol":78,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":18,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"v1","name":"原声钢琴","type":"inst","instId":"piano","color":"#f3d08a","vol":70,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":20,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"v2","name":"人声录音","type":"audio","instId":"audio","color":"#5ea0ff","vol":95,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":30,"drive":0,"delay":0,"reverb":12,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"startStep":0,"durationSteps":0,"audioData":null}]}],"demo":{"name":"Midnight Neon","bpm":92,"bars":4,"masterVol":85,"tracks":[{"id":"t_drums","name":"808 鼓组","type":"drums","instId":"drum808","color":"#f3a257","vol":82,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":4,"bypass":false},"steps":[{"n":9,"v":0.42,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":3,"v":0.55,"l":1},null]},{"id":"t_bass","name":"原声贝斯","type":"inst","instId":"bass","color":"#8b7bf6","vol":78,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":2,"eqMid":0,"eqHigh":0,"comp":25,"drive":0,"delay":0,"reverb":0,"bypass":false},"steps":[{"n":33,"v":0.9,"l":4},null,null,null,null,null,{"n":33,"v":0.72,"l":2},null,null,null,{"n":45,"v":0.62,"l":2},null,null,null,{"n":40,"v":0.7,"l":2},null,{"n":29,"v":0.9,"l":4},null,null,null,null,null,{"n":29,"v":0.72,"l":2},null,null,null,{"n":41,"v":0.62,"l":2},null,null,null,{"n":36,"v":0.7,"l":2},null,{"n":36,"v":0.9,"l":4},null,null,null,null,null,{"n":36,"v":0.72,"l":2},null,null,null,{"n":48,"v":0.62,"l":2},null,null,null,{"n":43,"v":0.7,"l":2},null,{"n":31,"v":0.9,"l":4},null,null,null,null,null,{"n":31,"v":0.72,"l":2},null,null,null,{"n":43,"v":0.62,"l":2},null,null,null,{"n":38,"v":0.7,"l":2},null]},{"id":"t_keys","name":"电钢 Rhodes","type":"inst","instId":"rhodes","color":"#43cbb8","vol":72,"pan":-10,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":10,"reverb":26,"bypass":false},"steps":[{"n":[57,60,64],"v":0.78,"l":5},null,null,null,null,null,{"n":[57,60,64],"v":0.58,"l":3},null,null,null,null,{"n":[57,60,64],"v":0.66,"l":4},null,null,null,null,{"n":[53,57,60],"v":0.78,"l":5},null,null,null,null,null,{"n":[53,57,60],"v":0.58,"l":3},null,null,null,null,{"n":[53,57,60],"v":0.66,"l":4},null,null,null,null,{"n":[60,64,67],"v":0.78,"l":5},null,null,null,null,null,{"n":[60,64,67],"v":0.58,"l":3},null,null,null,null,{"n":[60,64,67],"v":0.66,"l":4},null,null,null,null,{"n":[55,59,62],"v":0.78,"l":5},null,null,null,null,null,{"n":[55,59,62],"v":0.58,"l":3},null,null,null,null,{"n":[55,59,62],"v":0.66,"l":4},null,null,null,null]},{"id":"t_guitar","name":"原声吉他","type":"inst","instId":"guitar","color":"#e9a86e","vol":64,"pan":12,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":18,"bypass":false},"steps":[{"n":69,"v":0.48,"l":2},null,null,{"n":72,"v":0.6,"l":2},null,null,{"n":76,"v":0.48,"l":2},null,{"n":69,"v":0.6,"l":2},null,null,{"n":72,"v":0.48,"l":2},null,null,{"n":76,"v":0.6,"l":2},null,{"n":65,"v":0.48,"l":2},null,null,{"n":69,"v":0.6,"l":2},null,null,{"n":72,"v":0.48,"l":2},null,{"n":65,"v":0.6,"l":2},null,null,{"n":69,"v":0.48,"l":2},null,null,{"n":72,"v":0.6,"l":2},null,{"n":72,"v":0.48,"l":2},null,null,{"n":76,"v":0.6,"l":2},null,null,{"n":79,"v":0.48,"l":2},null,{"n":72,"v":0.6,"l":2},null,null,{"n":76,"v":0.48,"l":2},null,null,{"n":79,"v":0.6,"l":2},null,{"n":67,"v":0.48,"l":2},null,null,{"n":71,"v":0.6,"l":2},null,null,{"n":74,"v":0.48,"l":2},null,{"n":67,"v":0.6,"l":2},null,null,{"n":71,"v":0.48,"l":2},null,null,{"n":74,"v":0.6,"l":2},null]},{"id":"t_lead","name":"霓虹拨弦","type":"inst","instId":"pluck","color":"#f17494","vol":66,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":28,"reverb":32,"bypass":false},"steps":[null,null,{"n":69,"v":0.72,"l":2},null,{"n":72,"v":0.55,"l":2},null,null,{"n":76,"v":0.72,"l":2},null,{"n":84,"v":0.55,"l":2},null,null,{"n":76,"v":0.72,"l":2},null,{"n":69,"v":0.55,"l":2},null,null,null,{"n":69,"v":0.72,"l":2},null,{"n":72,"v":0.55,"l":2},null,null,{"n":81,"v":0.72,"l":2},null,{"n":72,"v":0.55,"l":2},null,null,{"n":65,"v":0.72,"l":2},null,{"n":65,"v":0.55,"l":2},null,null,null,{"n":79,"v":0.72,"l":2},null,{"n":88,"v":0.55,"l":2},null,null,{"n":79,"v":0.72,"l":2},null,{"n":72,"v":0.55,"l":2},null,null,{"n":72,"v":0.72,"l":2},null,{"n":76,"v":0.55,"l":2},null,null,null,{"n":83,"v":0.72,"l":2},null,{"n":74,"v":0.55,"l":2},null,null,{"n":67,"v":0.72,"l":2},null,{"n":67,"v":0.55,"l":2},null,null,{"n":71,"v":0.72,"l":2},null,{"n":74,"v":0.55,"l":2},null]}]}};
+const DATA={"instruments":[{"id":"piano","name":"原声钢琴","cat":"键盘","color":"#f3d08a","engine":"piano"},{"id":"rhodes","name":"电钢 Rhodes","cat":"键盘","color":"#43cbb8","engine":"rhodes"},{"id":"organ","name":"复古风琴","cat":"键盘","color":"#e8d06a","engine":"organ"},{"id":"guitar","name":"原声吉他","cat":"吉他","color":"#e9a86e","engine":"guitar"},{"id":"electrics","name":"清音电吉他","cat":"吉他","color":"#f17494","engine":"electrics"},{"id":"bass","name":"原声贝斯","cat":"贝斯","color":"#8b7bf6","engine":"bass"},{"id":"sub","name":"合成贝斯","cat":"贝斯","color":"#6f63e8","engine":"synth","preset":"bass"},{"id":"strings","name":"弦乐合奏","cat":"弦乐","color":"#c3a0ff","engine":"strings"},{"id":"pad","name":"模拟铺底","cat":"合成","color":"#5ea0ff","engine":"synth","preset":"pad"},{"id":"pluck","name":"霓虹拨弦","cat":"合成","color":"#43cbb8","engine":"synth","preset":"pluck"},{"id":"lead","name":"主音合成","cat":"合成","color":"#f17494","engine":"synth","preset":"lead"},{"id":"bell","name":"玻璃钟琴","cat":"合成","color":"#f7dcab","engine":"synth","preset":"bell"},{"id":"drum808","name":"808 鼓机","cat":"鼓组","color":"#f3a257","engine":"drums"},{"id":"drumAcoustic","name":"原声鼓组","cat":"鼓组","color":"#e8d06a","engine":"drums"},{"id":"voice","name":"人声采样","cat":"采样","color":"#f7a8c4","engine":"sampler"}],"drums":[{"name":"底鼓","en":"KICK","color":"#f3a257"},{"name":"军鼓","en":"SNARE","color":"#f17494"},{"name":"闭镲","en":"C-HAT","color":"#e8d06a"},{"name":"开镲","en":"O-HAT","color":"#e8d06a"},{"name":"拍手","en":"CLAP","color":"#43cbb8"},{"name":"低通","en":"TOM L","color":"#8b7bf6"},{"name":"中通","en":"TOM M","color":"#8b7bf6"},{"name":"高通","en":"TOM H","color":"#8b7bf6"},{"name":"边击","en":"RIM","color":"#5ea0ff"},{"name":"吊镲","en":"CRASH","color":"#f7dcab"},{"name":"叮镲","en":"RIDE","color":"#e8d06a"},{"name":"沙锤","en":"SHAKER","color":"#f7dcab"}],"loops":[{"id":"neon_drums","name":"霓虹鼓组","cat":"鼓组","bpm":92,"key":"—","color":"#f3a257","instId":"drum808","seed":11,"pattern":[[0,0,0.95],[8,0,0.88],[4,1,0.84],[12,1,0.86],[6,0,0.62],[0,2,0.5],[2,2,0.34],[4,2,0.5],[6,2,0.34],[8,2,0.5],[10,2,0.34],[12,2,0.5],[14,2,0.34]]},{"id":"lofi_break","name":"Lo-Fi 碎拍","cat":"鼓组","bpm":84,"key":"—","color":"#e8d06a","instId":"drumAcoustic","seed":27,"pattern":[[0,0,0.9],[3,2,0.28],[6,0,0.55],[7,1,0.72],[10,2,0.3],[12,1,0.78],[14,0,0.6],[15,2,0.26],[12,4,0.36]]},{"id":"trap_hats","name":"陷阱节拍","cat":"鼓组","bpm":140,"key":"—","color":"#f17494","instId":"drum808","seed":43,"pattern":[[0,0,0.92],[6,0,0.7],[10,0,0.76],[8,1,0.82],[0,2,0.42],[1,2,0.3],[2,2,0.45],[4,2,0.38],[5,2,0.28],[7,2,0.42],[9,2,0.34],[11,2,0.4],[12,2,0.48],[14,3,0.5],[15,2,0.42]]},{"id":"house_groove","name":"浩室四拍","cat":"鼓组","bpm":124,"key":"—","color":"#5ea0ff","instId":"drumAcoustic","seed":61,"pattern":[[0,0,0.95],[4,0,0.9],[8,0,0.92],[12,0,0.9],[4,4,0.65],[12,4,0.65],[2,3,0.45],[6,3,0.45],[10,3,0.45],[14,3,0.45],[0,11,0.3],[4,11,0.3],[8,11,0.3],[12,11,0.3]]},{"id":"deep_bass","name":"深潜贝斯","cat":"贝斯","bpm":92,"key":"A min","color":"#8b7bf6","instId":"bass","seed":59,"pattern":[[0,33,0.9],[6,33,0.7],[10,45,0.6],[14,40,0.72]]},{"id":"warm_keys","name":"暖调电钢","cat":"和弦","bpm":92,"key":"A min","color":"#43cbb8","instId":"rhodes","seed":73,"pattern":[[0,[57,60,64],0.76],[6,[57,60,64],0.54],[11,[57,60,64],0.62]]},{"id":"piano_ballad","name":"叙事钢琴","cat":"和弦","bpm":76,"key":"C maj","color":"#f3d08a","instId":"piano","seed":83,"pattern":[[0,[48,55,60,64],0.75],[4,67,0.55],[8,[53,60,65,69],0.72],[12,72,0.5]]},{"id":"glass_arp","name":"玻璃琶音","cat":"旋律","bpm":110,"key":"C maj","color":"#5ea0ff","instId":"pluck","seed":89,"pattern":[[0,72,0.7],[2,76,0.62],[4,79,0.68],[6,84,0.58],[8,79,0.66],[10,76,0.6],[12,74,0.64],[14,79,0.7]]},{"id":"air_pad","name":"氛围铺底","cat":"和弦","bpm":80,"key":"F maj","color":"#c3a0ff","instId":"pad","seed":101,"pattern":[[0,[53,57,60,64],0.68],[8,[55,59,62,65],0.62]]},{"id":"bell_drop","name":"钟琴点缀","cat":"旋律","bpm":96,"key":"A min","color":"#f7dcab","instId":"bell","seed":131,"pattern":[[0,81,0.62],[3,84,0.5],[7,88,0.55],[10,84,0.48],[14,79,0.6]]},{"id":"acoustic_strum","name":"吉他扫弦","cat":"吉他","bpm":96,"key":"G maj","color":"#e9a86e","instId":"guitar","seed":149,"pattern":[[0,[55,59,62,67],0.7],[6,[55,59,62,67],0.55],[8,[57,60,64,67],0.68],[14,[55,59,62,67],0.6]]},{"id":"sub_pulse","name":"低频脉冲","cat":"贝斯","bpm":124,"key":"F min","color":"#6f63e8","instId":"sub","seed":163,"pattern":[[0,41,0.9],[3,41,0.65],[6,41,0.75],[8,48,0.8],[11,44,0.7],[14,41,0.72]]}],"smartStyles":[{"id":"pop","name":"流行 Pop","bpm":100,"kick":[0,8,10],"snare":[4,12],"hat":[0,2,4,6,8,10,12,14]},{"id":"rock","name":"摇滚 Rock","bpm":128,"kick":[0,3,8,10],"snare":[4,12],"hat":[0,2,4,6,8,10,12,14]},{"id":"hiphop","name":"嘻哈 Hip-Hop","bpm":90,"kick":[0,6,10],"snare":[4,12],"hat":[0,2,4,6,8,10,12,14,15]},{"id":"edm","name":"电子 EDM","bpm":126,"kick":[0,4,8,12],"snare":[4,12],"hat":[2,6,10,14]},{"id":"lofi","name":"Lo-Fi","bpm":82,"kick":[0,7,10],"snare":[4,12],"hat":[0,3,6,9,12,15]},{"id":"trap","name":"陷阱 Trap","bpm":140,"kick":[0,6,10],"snare":[8],"hat":[0,1,2,4,6,7,9,11,12,14,15]}],"templates":[{"id":"blank","name":"空白工程","desc":"从零开始，只留一条钢琴轨","bpm":100,"tracks":[{"id":"t0","name":"原声钢琴","type":"inst","instId":"piano","color":"#f3d08a","vol":80,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":12,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]}]},{"id":"band","name":"流行乐队","desc":"原声鼓 + 贝斯 + 钢琴 + 吉他","bpm":100,"tracks":[{"id":"b0","name":"原声鼓组","type":"drums","instId":"drumAcoustic","color":"#e8d06a","vol":82,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":0,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"b1","name":"原声贝斯","type":"inst","instId":"bass","color":"#8b7bf6","vol":78,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":20,"drive":0,"delay":0,"reverb":0,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"b2","name":"原声钢琴","type":"inst","instId":"piano","color":"#f3d08a","vol":72,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":15,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"b3","name":"原声吉他","type":"inst","instId":"guitar","color":"#e9a86e","vol":68,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":12,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]}]},{"id":"edm","name":"电子舞曲","desc":"808 鼓 + 合成贝斯 + 铺底 + 主音","bpm":126,"tracks":[{"id":"e0","name":"808 鼓机","type":"drums","instId":"drum808","color":"#f3a257","vol":84,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":0,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"e1","name":"合成贝斯","type":"inst","instId":"sub","color":"#6f63e8","vol":80,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":12,"delay":0,"reverb":0,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"e2","name":"模拟铺底","type":"inst","instId":"pad","color":"#5ea0ff","vol":68,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":35,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"e3","name":"主音合成","type":"inst","instId":"lead","color":"#f17494","vol":70,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":30,"reverb":22,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]}]},{"id":"vocal","name":"人声弹唱","desc":"吉他 + 钢琴 + 预留人声录音轨","bpm":88,"tracks":[{"id":"v0","name":"原声吉他","type":"inst","instId":"guitar","color":"#e9a86e","vol":78,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":18,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"v1","name":"原声钢琴","type":"inst","instId":"piano","color":"#f3d08a","vol":70,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":20,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"v2","name":"人声录音","type":"audio","instId":"audio","color":"#5ea0ff","vol":95,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":30,"drive":0,"delay":0,"reverb":12,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"startStep":0,"durationSteps":0,"audioData":null}]}],"demo":{"name":"Midnight Neon","bpm":92,"bars":4,"masterVol":85,"tracks":[{"id":"t_drums","name":"808 鼓组","type":"drums","instId":"drum808","color":"#f3a257","vol":82,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":4,"bypass":false},"steps":[{"n":9,"v":0.42,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":3,"v":0.55,"l":1},null]},{"id":"t_bass","name":"原声贝斯","type":"inst","instId":"bass","color":"#8b7bf6","vol":78,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":2,"eqMid":0,"eqHigh":0,"comp":25,"drive":0,"delay":0,"reverb":0,"bypass":false},"steps":[{"n":33,"v":0.9,"l":4},null,null,null,null,null,{"n":33,"v":0.72,"l":2},null,null,null,{"n":45,"v":0.62,"l":2},null,null,null,{"n":40,"v":0.7,"l":2},null,{"n":29,"v":0.9,"l":4},null,null,null,null,null,{"n":29,"v":0.72,"l":2},null,null,null,{"n":41,"v":0.62,"l":2},null,null,null,{"n":36,"v":0.7,"l":2},null,{"n":36,"v":0.9,"l":4},null,null,null,null,null,{"n":36,"v":0.72,"l":2},null,null,null,{"n":48,"v":0.62,"l":2},null,null,null,{"n":43,"v":0.7,"l":2},null,{"n":31,"v":0.9,"l":4},null,null,null,null,null,{"n":31,"v":0.72,"l":2},null,null,null,{"n":43,"v":0.62,"l":2},null,null,null,{"n":38,"v":0.7,"l":2},null]},{"id":"t_keys","name":"电钢 Rhodes","type":"inst","instId":"rhodes","color":"#43cbb8","vol":72,"pan":-10,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":10,"reverb":26,"bypass":false},"steps":[{"n":[57,60,64],"v":0.78,"l":5},null,null,null,null,null,{"n":[57,60,64],"v":0.58,"l":3},null,null,null,null,{"n":[57,60,64],"v":0.66,"l":4},null,null,null,null,{"n":[53,57,60],"v":0.78,"l":5},null,null,null,null,null,{"n":[53,57,60],"v":0.58,"l":3},null,null,null,null,{"n":[53,57,60],"v":0.66,"l":4},null,null,null,null,{"n":[60,64,67],"v":0.78,"l":5},null,null,null,null,null,{"n":[60,64,67],"v":0.58,"l":3},null,null,null,null,{"n":[60,64,67],"v":0.66,"l":4},null,null,null,null,{"n":[55,59,62],"v":0.78,"l":5},null,null,null,null,null,{"n":[55,59,62],"v":0.58,"l":3},null,null,null,null,{"n":[55,59,62],"v":0.66,"l":4},null,null,null,null]},{"id":"t_guitar","name":"原声吉他","type":"inst","instId":"guitar","color":"#e9a86e","vol":64,"pan":12,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":18,"bypass":false},"steps":[{"n":69,"v":0.48,"l":2},null,null,{"n":72,"v":0.6,"l":2},null,null,{"n":76,"v":0.48,"l":2},null,{"n":69,"v":0.6,"l":2},null,null,{"n":72,"v":0.48,"l":2},null,null,{"n":76,"v":0.6,"l":2},null,{"n":65,"v":0.48,"l":2},null,null,{"n":69,"v":0.6,"l":2},null,null,{"n":72,"v":0.48,"l":2},null,{"n":65,"v":0.6,"l":2},null,null,{"n":69,"v":0.48,"l":2},null,null,{"n":72,"v":0.6,"l":2},null,{"n":72,"v":0.48,"l":2},null,null,{"n":76,"v":0.6,"l":2},null,null,{"n":79,"v":0.48,"l":2},null,{"n":72,"v":0.6,"l":2},null,null,{"n":76,"v":0.48,"l":2},null,null,{"n":79,"v":0.6,"l":2},null,{"n":67,"v":0.48,"l":2},null,null,{"n":71,"v":0.6,"l":2},null,null,{"n":74,"v":0.48,"l":2},null,{"n":67,"v":0.6,"l":2},null,null,{"n":71,"v":0.48,"l":2},null,null,{"n":74,"v":0.6,"l":2},null]},{"id":"t_lead","name":"霓虹拨弦","type":"inst","instId":"pluck","color":"#f17494","vol":66,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":28,"reverb":32,"bypass":false},"steps":[null,null,{"n":69,"v":0.72,"l":2},null,{"n":72,"v":0.55,"l":2},null,null,{"n":76,"v":0.72,"l":2},null,{"n":84,"v":0.55,"l":2},null,null,{"n":76,"v":0.72,"l":2},null,{"n":69,"v":0.55,"l":2},null,null,null,{"n":69,"v":0.72,"l":2},null,{"n":72,"v":0.55,"l":2},null,null,{"n":81,"v":0.72,"l":2},null,{"n":72,"v":0.55,"l":2},null,null,{"n":65,"v":0.72,"l":2},null,{"n":65,"v":0.55,"l":2},null,null,null,{"n":79,"v":0.72,"l":2},null,{"n":88,"v":0.55,"l":2},null,null,{"n":79,"v":0.72,"l":2},null,{"n":72,"v":0.55,"l":2},null,null,{"n":72,"v":0.72,"l":2},null,{"n":76,"v":0.55,"l":2},null,null,null,{"n":83,"v":0.72,"l":2},null,{"n":74,"v":0.55,"l":2},null,null,{"n":67,"v":0.72,"l":2},null,{"n":67,"v":0.55,"l":2},null,null,{"n":71,"v":0.72,"l":2},null,{"n":74,"v":0.55,"l":2},null]}]}};
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rrect=(x,a,b,w,h,r)=>{if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h);};
@@ -599,15 +608,105 @@ function playDrum(g,idx,time,vel,noise,kit){
 /* ==================== Trigger / Scheduler ==================== */
 function triggerEv(dest,t,ev,time,dur,noise){
   const notes=Array.isArray(ev.n)?ev.n:[ev.n],vel=ev.v||.8,ins=instById(t.instId);
+  if(t.type==='sampler'){notes.forEach(m=>playSampler(dest,t,m,time,vel,dur));return;}
   if(t.type==='drums'){notes.forEach(k=>playDrum(dest,k,time,vel,noise,t.instId));return;}
   if(isSampleInst(t.instId))notes.forEach(m=>playSample(dest,t.instId,m,time,vel,dur));
   else notes.forEach(m=>playSynth(dest,m,time,vel,dur,ins.preset||'pluck'));
+}
+function getSampleBuf(t){
+  const key='smp_'+t.id;
+  if(audioTrackBuffers[key])return audioTrackBuffers[key];
+  if(t.sampleB64&&!t._decoding&&ctx){
+    t._decoding=true;
+    fetch(t.sampleB64).then(r=>r.arrayBuffer()).then(ab=>ctx.decodeAudioData(ab)).then(buf=>{audioTrackBuffers[key]=buf;t._decoding=false;if(state.view==='inst')renderPlaySurface();}).catch(()=>{t._decoding=false;});
+  }
+  return null;
+}
+function playSampler(dest,t,midi,time,vel,dur){
+  const buf=getSampleBuf(t);if(!buf)return;
+  const ac=dest.context,s=ac.createBufferSource(),g=ac.createGain();
+  s.buffer=buf;const rate=Math.pow(2,(midi-(t.baseMidi||48))/12);
+  s.playbackRate.value=clamp(rate,.25,4);
+  const durS=Math.min(buf.duration/rate,Math.max(.12,dur+.1));
+  g.gain.setValueAtTime(.0001,time);g.gain.linearRampToValueAtTime(clamp(vel,0.05,1)*.85,time+.012);
+  g.gain.setValueAtTime(clamp(vel,0.05,1)*.85,time+durS*.6);
+  g.gain.exponentialRampToValueAtTime(.0001,time+durS);
+  s.connect(g);g.connect(dest);s.start(time);s.stop(time+durS+.02);
+}
+function ensureAudioClips(t){
+  if(!t||t.type!=='audio'||Array.isArray(t.clips))return;
+  t.clips=(t.durationSteps>0&&t.audioData)?[{id:uid(),bufId:t.id,startStep:clamp(t.startStep||0,0,totalSteps()-1),
+    durSteps:clamp(t.durationSteps,1,totalSteps()),offSteps:0,audioData:t.audioData}]:[];
+}
+const clipPeaks={};
+function getClipBuf(c){
+  const bid=c.bufId||c.id;
+  if(audioTrackBuffers[bid])return audioTrackBuffers[bid];
+  if(c.audioData&&!c._decoding&&ctx){
+    c._decoding=true;
+    fetch(c.audioData).then(r=>r.arrayBuffer()).then(ab=>ctx.decodeAudioData(ab)).then(buf=>{
+      audioTrackBuffers[bid]=buf;c._decoding=false;computePeaks(bid,buf);if(state.view==='timeline')drawTimeline();}).catch(()=>{c._decoding=false;});
+  }
+  return null;
+}
+function computePeaks(id,buf,n=96){
+  const d=buf.getChannelData(0),win=Math.max(1,Math.floor(d.length/n)),pk=new Float32Array(n);
+  for(let i=0;i<n;i++){let m=0;for(let j=i*win;j<Math.min((i+1)*win,d.length);j+=8){const v=Math.abs(d[j]);if(v>m)m=v;}pk[i]=m;}
+  clipPeaks[id]=pk;
+}
+function encodeWavBuf(ac,buf){return encodeWav(buf);}
+function detectPitch(buf,start,len){
+  const d=buf.getChannelData(0),sr=buf.sampleRate,minL=Math.floor(sr/800),maxL=Math.min(Math.floor(sr/60),len-1);
+  let energy=0;for(let i=start;i<start+len;i++)energy+=d[i]*d[i];
+  if(energy<1e-4)return 0;
+  let bestL=0,bestC=0;
+  for(let L=minL;L<=maxL;L++){let c=0;for(let i=start;i<start+len-L;i+=2)c+=d[i]*d[i+L];
+    if(c>bestC){bestC=c;bestL=L;}}
+  return bestL?sr/bestL:0;
+}
+function makeSamplerFromAudio(t){
+  ensureAudioClips(t);
+  const bid=(t.clips&&t.clips[0]&&t.clips[0].bufId)||t.id;
+  const buf=audioTrackBuffers[bid];
+  if(!buf){toast('这条录音还没有音频数据，请先录音');return;}
+  ensureAudio();
+  const sr=buf.sampleRate,ch0=buf.getChannelData(0),frame=Math.floor(sr*.2);
+  let best=0,bestRms=0;
+  for(let f=0;f+frame<ch0.length;f+=Math.floor(sr*.1)){
+    let e=0;for(let i=f;i<f+frame;i+=4)e+=ch0[i]*ch0[i];
+    const rms=Math.sqrt(e/(frame/4));if(rms>bestRms){bestRms=rms;best=f;}
+  }
+  const winLen=Math.min(Math.floor(sr*1.2),ch0.length-best);
+  const start=Math.max(0,best-Math.floor(sr*.05));
+  const f=detectPitch(buf,start,Math.min(winLen,Math.floor(sr*.6)));
+  const baseMidi=f>60&&f<1000?Math.round(69+12*Math.log2(f/440)):48;
+  const fade=Math.floor(sr*.01),cut=new Float32Array(winLen);
+  for(let i=0;i<winLen;i++){let v=0;for(let c=0;c<buf.numberOfChannels;c++)v+=buf.getChannelData(c)[start+i]/buf.numberOfChannels;
+    let g=1;if(i<fade)g=i/fade;if(i>winLen-fade)g=(winLen-i)/fade;cut[i]=clamp(v*2.2,-1,1)*g;}
+  const clipBuf=ctx.createBuffer(1,winLen,sr);clipBuf.getChannelData(0).set(cut);
+  const b64='data:audio/wav;base64,'+toBase64(encodeWav(clipBuf));
+  const st={id:uid(),name:'人声采样 · '+noteName(baseMidi),type:'sampler',instId:'voice',color:'#f7a8c4',
+    vol:90,pan:0,mute:false,solo:false,fx:fxDef({comp:15,reverb:6}),baseMidi,sampleB64:b64,
+    steps:new Array(totalSteps()).fill(null)};
+  audioTrackBuffers['smp_'+st.id]=clipBuf;
+  pushUndo();state.tracks.push(st);state.selId=st.id;syncNodes();renderAll();markDirty();
+  toast('采样乐器已创建 · 基准音 '+noteName(baseMidi)+' · 到「乐器」页弹奏变调');
 }
 function triggerStep(t,step,time,gr){
   const ev=t.steps[step];if(!ev)return;
   const G=gr||graph;if(!G)return;
   const n=nodeFor(t,G);if(!n)return;
-  if(t.type==='audio'){if(step===t.startStep&&audioTrackBuffers[t.id]){const s=G.ac.createBufferSource();s.buffer=audioTrackBuffers[t.id];s.connect(n.g);s.start(time);}return;}
+  if(t.type==='audio'){
+    (t.clips||[]).forEach(c=>{
+      if(c.startStep!==step)return;
+      const buf=getClipBuf(c);if(!buf)return;
+      const off=(c.offSteps||0)*stepDur,len=Math.min(Math.max(.05,c.durSteps*stepDur),Math.max(0,buf.duration-off));
+      if(len<=0)return;
+      const s=G.ac.createBufferSource(),g=G.ac.createGain();g.gain.value=1;
+      s.buffer=buf;s.connect(g);g.connect(n.g);s.start(time,off,len);
+    });
+    return;
+  }
   triggerEv(n.g,t,ev,time,(ev.l||2)*stepDur,G.noise);
 }
 function triggerLive(step,time){
@@ -649,6 +748,7 @@ function frame(){if(!state.playing)return;
   if(st!==state.lastVisStep){state.lastVisStep=st;state.cursorStep=st;renderTrackHeads();updateLiveProgress();}
   if(frameCount%2===0){updateTimeDisp(state.playhead);drawVU();
     if(state.view==='roll')drawRoll();
+    if(state.view==='timeline')drawTimeline();
     if(state.view==='mix')drawScope();
     if(state.view==='live')updateLiveProgress();}
   rafId=requestAnimationFrame(frame);
@@ -701,6 +801,7 @@ function renderTracks(){state.tracks.forEach(ensureSteps);const el=$('#trackList
       '<button class="tc-btn" data-a="up">↑</button><button class="tc-btn del" data-a="del">×</button></div></div>'+
       '<div class="steps">'+cells+'</div>'+
       '<div class="tr-foot"><div class="vol-mini"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/></svg><input type="range" class="tvol" min="0" max="100" value="'+t.vol+'"></div>'+
+      (t.type==='audio'?'<button class="mini-btn gold" data-a="smp" style="padding:4px 8px;font-size:10px">转采样</button>':'')+
       '<button class="mini-btn" data-a="roll" style="padding:4px 8px;font-size:10px">卷帘编辑</button></div>';
     card.onclick=e=>{if(e.target.closest('button')||e.target.closest('.tvol'))return;state.selId=t.id;renderTracks();renderNoteBar();renderInstTarget();drawRoll();};
     card.querySelector('[data-a="mute"]').onclick=()=>{t.mute=!t.mute;syncNodes();renderTracks();markDirty();};
@@ -710,6 +811,7 @@ function renderTracks(){state.tracks.forEach(ensureSteps);const el=$('#trackList
       pushUndo();state.tracks=state.tracks.filter(x=>x.id!==t.id);if(state.selId===t.id)state.selId=state.tracks[0].id;
       delete graph?.nodes[t.id];delete audioTrackBuffers[t.id];syncNodes();renderAll();markDirty();toast('已删除轨道');};
     card.querySelector('[data-a="roll"]').onclick=()=>{state.selId=t.id;setView('roll');};
+    const smpBtn=card.querySelector('[data-a="smp"]');if(smpBtn)smpBtn.onclick=()=>{state.selId=t.id;makeSamplerFromAudio(t);};
     card.querySelector('.tvol').oninput=e=>{t.vol=+e.target.value;syncNodes();markDirty();};
     $$('.cell',card).forEach(c=>c.onclick=()=>{
       const gi=base+(+c.dataset.i);state.selId=t.id;state.cursorStep=gi;pushUndo();
@@ -853,10 +955,168 @@ function renderRollFoot(){
     state.rollSel=null;renderTracks();drawRoll();renderRollFoot();markDirty();};
 }
 
+/* ==================== Render: Timeline (PR-style) ==================== */
+let tlDrag=null,tlSnap=4;
+function tlLayout(){
+  const cv=$('#tlCanvas'),rect=cv.getBoundingClientRect(),w=rect.width||360;
+  const dpr=Math.min(window.devicePixelRatio||1,2),laneH=44,h=20+state.tracks.length*laneH;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.height=h+'px';}
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+  return {cv,x,w,h,laneH,rulerH:20,laneL:34,pxStep:(w-34)/totalSteps()};
+}
+function tlClips(t){
+  if(t.type==='audio'){ensureAudioClips(t);return (t.clips||[]).map(c=>({virt:false,trackId:t.id,ref:c,startStep:c.startStep,durSteps:c.durSteps,id:c.id}));}
+  const out=[];
+  for(let b=0;b<state.bars;b++){const base=b*16;let any=false;
+    for(let i=0;i<16;i++)if(t.steps[base+i]){any=true;break;}
+    if(any)out.push({virt:true,trackId:t.id,bar:b,startStep:base,durSteps:16,id:t.id+':'+b});}
+  return out;
+}
+function drawTimeline(){
+  if(state.view!=='timeline'||!$('#tlCanvas'))return;
+  const L=tlLayout(),{x,w,h,laneH,rulerH,laneL,pxStep}=L;
+  x.clearRect(0,0,w,h);x.fillStyle='#0c0e15';x.fillRect(0,0,w,h);
+  x.fillStyle='#141822';x.fillRect(0,0,w,rulerH);
+  x.fillStyle='#a8aec0';x.font='10px sans-serif';x.textAlign='left';
+  for(let b=0;b<state.bars;b++)x.fillText(b+1,laneL+b*16*pxStep+3,13);
+  state.tracks.forEach((t,ti)=>{
+    const y=rulerH+ti*laneH;
+    x.fillStyle=ti%2?'rgba(255,255,255,.02)':'rgba(255,255,255,.05)';x.fillRect(0,y,w,laneH-2);
+    x.fillStyle='#171a24';x.fillRect(0,y,laneL,laneH-2);
+    x.fillStyle=t.color;x.font='9px sans-serif';x.fillText(t.name.slice(0,5),3,y+laneH/2+3);
+    x.strokeStyle='rgba(255,255,255,.06)';x.strokeRect(.5,y+.5,w,laneH-2);
+    x.strokeStyle='rgba(255,255,255,.09)';
+    for(let s=0;s<=totalSteps();s+=4){x.beginPath();x.moveTo(laneL+s*pxStep,y);x.lineTo(laneL+s*pxStep,y+laneH-2);x.stroke();}
+    tlClips(t).forEach(c=>{
+      const cx=laneL+c.startStep*pxStep,cw=Math.max(6,c.durSteps*pxStep);
+      const sel=state.tlSel&&state.tlSel.trackId===t.id&&state.tlSel.key===c.id;
+      x.fillStyle=t.color;x.globalAlpha=sel?.95:.6;
+      x.beginPath();rrect(x,cx+1,y+3,cw-2,laneH-9,4);x.fill();x.globalAlpha=1;
+      if(sel){x.strokeStyle='#fff';x.lineWidth=1.5;x.strokeRect(cx+1,y+3,cw-2,laneH-9);x.lineWidth=1;}
+      if(t.type==='audio'&&clipPeaks[c.ref.bufId||c.ref.id]){
+        x.fillStyle='rgba(255,255,255,.75)';const pk=clipPeaks[c.ref.bufId||c.ref.id];
+        for(let i=0;i<pk.length;i++){const ph=Math.max(1,pk[i]*(laneH-16)/2);
+          x.fillRect(cx+3+i*(cw-6)/pk.length,y+(laneH-6)/2-ph,Math.max(1,(cw-6)/pk.length-1),ph*2);}
+      }else{
+        x.fillStyle='rgba(255,255,255,.8)';
+        for(let s=0;s<16;s++){const ev=t.steps[c.startStep+s];if(!ev)continue;
+          const ns=Array.isArray(ev.n)?ev.n:[ev.n];
+          ns.forEach(m=>{const rel=t.type==='drums'?m/12:(clamp(m,36,84)-36)/48;
+            x.fillRect(cx+3+s*(cw-6)/16,y+7+(1-clamp(rel,0,1))*(laneH-20),Math.max(2,(cw-6)/16-1.5),2.5);});}
+      }
+    });
+  });
+  const px=laneL+(state.playhead%totalSteps())*pxStep;
+  x.strokeStyle='#f7dcab';x.lineWidth=1.5;x.beginPath();x.moveTo(px,rulerH);x.lineTo(px,h);x.stroke();x.lineWidth=1;
+}
+function tlHit(L,px,py){
+  const ti=Math.floor((py-L.rulerH)/L.laneH);
+  if(ti<0||ti>=state.tracks.length)return null;
+  const t=state.tracks[ti],step=clamp(Math.round((px-L.laneL)/L.pxStep),0,totalSteps()-1);
+  for(const c of tlClips(t)){
+    const cx=L.laneL+c.startStep*L.pxStep,cw=Math.max(6,c.durSteps*L.pxStep);
+    if(px>=cx-3&&px<=cx+cw+3)return {t,c,edge:px<cx+9?'L':(px>cx+cw-9?'R':'M')};
+  }
+  return null;
+}
+function tlSelLabel(){
+  if(!state.tlSel)return '未选中片段';
+  const t=state.tracks.find(x=>x.id===state.tlSel.trackId);if(!t)return '未选中片段';
+  const c=tlClips(t).find(x=>x.id===state.tlSel.key);if(!c)return '未选中片段';
+  return t.name+' · 第 '+(c.startStep+1)+' 格起 · '+c.durSteps+' 格';
+}
+function renderTlTools(){
+  $('#tlSelInfo').textContent=tlSelLabel();
+  const el=$('#tlTools');if(!el)return;
+  el.innerHTML='<button class="pill" id="tUndo">↶ 撤销</button><button class="pill" id="tRedo">↷ 重做</button>'+
+    '<button class="pill" id="tSplit">✂ 分割</button><button class="pill" id="tCopy">⧉ 复制</button>'+
+    '<button class="pill" id="tDel">删除</button><button class="pill" id="tSnap">吸附 1/'+(16/tlSnap)+'</button>'+
+    '<button class="pill" id="tRec">+录音轨</button>';
+  $('#tUndo').onclick=undo;$('#tRedo').onclick=redo;
+  $('#tSplit').onclick=tlSplit;$('#tCopy').onclick=tlCopyClip;$('#tDel').onclick=tlDelete;$('#tRec').onclick=addTrackSheet;
+  $('#tSnap').onclick=()=>{tlSnap=tlSnap===4?1:4;renderTlTools();};
+}
+function findTlSel(){
+  if(!state.tlSel)return null;
+  const t=state.tracks.find(x=>x.id===state.tlSel.trackId);if(!t)return null;
+  const c=tlClips(t).find(x=>x.id===state.tlSel.key);if(!c)return null;
+  return {t,c};
+}
+function tlSplit(){
+  const s=findTlSel();if(!s){toast('先选中一个音频块');return;}
+  if(s.t.type!=='audio'){toast('乐句块请用删除/拖动编辑');return;}
+  const c=s.c.ref,cut=state.cursorStep%totalSteps();
+  if(cut<=c.startStep||cut>=c.startStep+c.durSteps){toast('把播放头移到音频块内部再分割');return;}
+  pushUndo();
+  const left={id:uid(),bufId:c.bufId,startStep:c.startStep,durSteps:cut-c.startStep,offSteps:c.offSteps||0,audioData:c.audioData};
+  const right={id:uid(),bufId:c.bufId,startStep:cut,durSteps:c.startStep+c.durSteps-cut,offSteps:(c.offSteps||0)+(cut-c.startStep),audioData:c.audioData};
+  t_replaceClip(s.t,c,[left,right]);state.tlSel={trackId:s.t.id,key:left.id};
+  renderAll();markDirty();toast('已分割为两块');
+}
+function t_replaceClip(t,old,list){t.clips=t.clips.filter(x=>x!==old);t.clips.push(...list);t.clips.sort((a,b)=>a.startStep-b.startStep);}
+function tlCopyClip(){
+  const s=findTlSel();if(!s){toast('先选中一个片段');return;}
+  pushUndo();
+  if(s.t.type==='audio'){const c=s.c.ref;
+    const nc={id:uid(),bufId:c.bufId,startStep:clamp(c.startStep+c.durSteps,0,totalSteps()-1),durSteps:c.durSteps,offSteps:c.offSteps||0,audioData:c.audioData};
+    s.t.clips.push(nc);state.tlSel={trackId:s.t.id,key:nc.id};}
+  else{const from=s.c.bar,to=(from+1)%state.bars;
+    for(let i=0;i<16;i++)s.t.steps[to*16+i]=s.t.steps[from*16+i]?clone(s.t.steps[from*16+i]):null;
+    state.tlSel={trackId:s.t.id,key:s.t.id+':'+to};}
+  renderAll();markDirty();toast('已复制');
+}
+function tlDelete(){
+  const s=findTlSel();if(!s){toast('先选中一个片段');return;}
+  pushUndo();
+  if(s.t.type==='audio')s.t.clips=s.t.clips.filter(x=>x!==s.c.ref);
+  else for(let i=0;i<16;i++)s.t.steps[s.c.startStep+i]=null;
+  state.tlSel=null;renderAll();markDirty();toast('已删除');
+}
+function tlPointerDown(e){
+  const L=tlLayout(),r=L.cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+  const hit=tlHit(L,px,py);
+  if(!hit){state.tlSel=null;renderTlTools();drawTimeline();return;}
+  state.tlSel={trackId:hit.t.id,key:hit.c.id};buzz(10);pushUndo();
+  if(hit.t.type==='audio'&&hit.edge!=='M')tlDrag={mode:hit.edge==='L'?'trimL':'trimR',t:hit.t,c:hit.c,real:hit.c.ref,px0:px,
+    origStart:hit.c.startStep,origDur:hit.c.durSteps,origOff:hit.c.offSteps||0};
+  else if(hit.t.type==='audio')tlDrag={mode:'move',t:hit.t,c:hit.c,real:hit.c.ref,px0:px,origStart:hit.c.startStep,origDur:hit.c.durSteps};
+  else tlDrag={mode:'moveBar',t:hit.t,c:hit.c,px0:px,origBar:hit.c.bar,targetBar:hit.c.bar};
+  renderTlTools();drawTimeline();
+}
+function tlPointerMove(e){
+  if(!tlDrag)return;
+  const L=tlLayout(),r=L.cv.getBoundingClientRect(),px=e.clientX-r.left;
+  const dStep=Math.round((px-L.laneL)/L.pxStep)-Math.round((tlDrag.px0-L.laneL)/L.pxStep);
+  const snap=v=>tlSnap>1?Math.round(v/tlSnap)*tlSnap:v;
+  if(tlDrag.mode==='move'){
+    tlDrag.real.startStep=clamp(snap(tlDrag.origStart+dStep),0,totalSteps()-tlDrag.real.durSteps);
+  }else if(tlDrag.mode==='trimR'){
+    tlDrag.real.durSteps=clamp(snap(tlDrag.origDur+dStep),1,totalSteps()-tlDrag.real.startStep);
+  }else if(tlDrag.mode==='trimL'){
+    const ns=clamp(snap(tlDrag.origStart+dStep),0,tlDrag.origStart+tlDrag.origDur-1);
+    const delta=ns-tlDrag.origStart;
+    tlDrag.real.startStep=ns;tlDrag.real.offSteps=clamp((tlDrag.origOff||0)+delta,0,tlDrag.origDur-1);
+    tlDrag.real.durSteps=tlDrag.origDur-delta;
+  }else{
+    tlDrag.targetBar=clamp(tlDrag.origBar+Math.round(dStep/16),0,state.bars-1);
+  }
+  drawTimeline();$('#tlSelInfo').textContent=tlSelLabel();
+}
+function tlPointerUp(){
+  if(!tlDrag)return;
+  if(tlDrag.mode==='moveBar'&&tlDrag.targetBar!==tlDrag.origBar){
+    const t=tlDrag.t,from=tlDrag.origBar,to=tlDrag.targetBar;
+    for(let i=0;i<16;i++){const a=t.steps[from*16+i];t.steps[from*16+i]=t.steps[to*16+i];t.steps[to*16+i]=a;}
+    state.tlSel={trackId:t.id,key:t.id+':'+to};
+    toast('乐句已换到小节 '+(to+1));
+  }
+  tlDrag=null;renderTracks();renderTlTools();drawTimeline();markDirty();
+}
+
 /* ==================== Render: Instruments ==================== */
 function renderInstTarget(){const t=selTrack();$('#instTarget').textContent=t?'→ '+t.name:'→ 未选中轨道';}
 function renderInstUI(){
-  const cats=['全部','键盘','吉他','贝斯','弦乐','合成','鼓组'];
+  const cats=['全部','键盘','吉他','贝斯','弦乐','合成','鼓组','采样'];
   const ic=$('#instCats');ic.innerHTML='';
   if(!state.instCat)state.instCat='全部';
   cats.forEach(c=>{const b=document.createElement('button');b.className='pill'+(state.instCat===c?' on':'');b.textContent=c;
@@ -882,13 +1142,19 @@ function renderInstUI(){
   renderPlaySurface();
 }
 function liveNote(midi,pid){
-  ensureAudio();if(!ctx)return;const ins=instById(state.inst);
-  if(ins.engine==='drums'){playDrum(graph.master,midi,ctx.currentTime+.005,state.vel,graph.noise,ins.id);}
+  ensureAudio();if(!ctx)return;window.__notes=(window.__notes||0)+1;const ins=instById(state.inst);
+  const st=selTrack();
+  if(st&&st.type==='sampler'){playSampler(nodeFor(st).g,st,midi,ctx.currentTime+.005,state.vel,state.sustain?1:.4);}
+  else if(ins.engine==='sampler'){
+    const smp=state.tracks.find(x=>x.type==='sampler');
+    if(smp)playSampler(graph.master,smp,midi,ctx.currentTime+.005,state.vel,state.sustain?1:.4);
+    else toast('先录音并在录音轨上点「转采样」，再弹奏变调');
+  }
+  else if(ins.engine==='drums'){playDrum(graph.master,midi,ctx.currentTime+.005,state.vel,graph.noise,ins.id);}
   else{playSampleOrSynth(graph.master,ins.id,midi,ctx.currentTime+.005,state.vel,state.sustain?1.1:.32);}
-  const t=selTrack();
-  if(state.writeMode&&t&&t.type!=='audio'&&(t.type!=='drums'||ins.engine==='drums')){
-    const gi=state.cursorStep%totalSteps(),v=t.type==='drums'?midi:midi;
-    pushUndo();t.steps[gi]={n:v,v:state.vel,l:2};state.cursorStep=(gi+1)%totalSteps();renderTracks();drawRoll();markDirty();
+  if(state.writeMode&&st&&st.type!=='audio'&&st.type!=='sampler'&&(st.type!=='drums'||ins.engine==='drums')){
+    const gi=state.cursorStep%totalSteps();
+    pushUndo();st.steps[gi]={n:midi,v:state.vel,l:2};state.cursorStep=(gi+1)%totalSteps();renderTracks();drawRoll();markDirty();
   }
 }
 function playSampleOrSynth(dest,instId,midi,time,vel,dur){const ins=instById(instId);
@@ -896,23 +1162,39 @@ function playSampleOrSynth(dest,instId,midi,time,vel,dur){const ins=instById(ins
 function renderPlaySurface(){
   const el=$('#playCard'),ins=instById(state.inst);
   if(ins.engine==='drums'){
-    el.innerHTML='<div class="card-title">打击垫 · 12 件鼓</div><div class="pads" id="pads"></div>';
-    const pd=$('#pads');DATA.drums.forEach((d,i)=>{const b=document.createElement('button');b.className='pad';
+    el.innerHTML='<div class="card-title">打击垫 · 12 件鼓 · 支持滑动连奏</div><div class="pads" id="pads"></div>';
+    const pd=$('#pads');DATA.drums.forEach((d,i)=>{const b=document.createElement('button');b.className='pad';b.dataset.p=i;
       b.innerHTML='<span class="pnum">0'+(i+1)+'</span><b>'+d.name+'</b><small>'+d.en+'</small>';
       b.addEventListener('pointerdown',e=>{e.preventDefault();ensureAudio();b.classList.add('down');buzz(12);
-        liveNote(i,e.pointerId);setTimeout(()=>b.classList.remove('down'),130);});pd.appendChild(b);});return;
+        padPointers.set(e.pointerId,i);liveNote(i,e.pointerId);setTimeout(()=>b.classList.remove('down'),130);});pd.appendChild(b);});
+    pd.addEventListener('pointermove',e=>{
+      if(!padPointers.has(e.pointerId))return;
+      const el=document.elementFromPoint(e.clientX,e.clientY),p=el&&el.closest('[data-p]');
+      if(!p||+p.dataset.p===padPointers.get(e.pointerId))return;
+      padPointers.set(e.pointerId,+p.dataset.p);buzz(12);liveNote(+p.dataset.p,e.pointerId);
+    });
+    return;
   }
   const base=12*(state.octave+1),wOff=[0,2,4,5,7,9,11],whites=[],blacks=[];
   for(let k=0;k<24;k++){const m=base+k,pc=m%12;if(wOff.includes(pc))whites.push(m);else blacks.push({m,k});}
-  el.innerHTML='<div class="card-title">触控键盘 · 多指和弦</div><div class="piano" id="piano"><div class="white-keys" id="wk"></div></div>';
+  el.innerHTML='<div class="card-title">触控键盘 · 多指和弦 · 滑动连奏</div><div class="piano" id="piano"><div class="white-keys" id="wk"></div></div>';
   const wk=$('#wk'),piano=$('#piano');whites.forEach(m=>{const k=document.createElement('div');k.className='wkey';k.dataset.m=m;
     k.textContent=m%12===0?noteName(m):'';wk.appendChild(k);});
   blacks.forEach(b=>{const k=document.createElement('div');k.className='bkey';k.dataset.m=b.m;
     const wb=Math.floor(b.k/12)*7+wOff.filter(x=>x<b.k%12).length;
     k.style.left='calc('+(wb/14*100).toFixed(3)+'% - 2.95%)';k.textContent=NOTE[b.m%12];piano.appendChild(k);});
   piano.addEventListener('pointerdown',e=>{const key=e.target.closest('[data-m]');if(!key)return;e.preventDefault();
-    key.classList.add('down');buzz(8);liveNote(+key.dataset.m,e.pointerId);});
+    key.classList.add('down');buzz(8);const m=+key.dataset.m;slidePointers.set(e.pointerId,m);liveNote(m,e.pointerId);
+    try{piano.setPointerCapture(e.pointerId);}catch(err){}});
+  piano.addEventListener('pointermove',e=>{
+    if(!slidePointers.has(e.pointerId))return;
+    const el=document.elementFromPoint(e.clientX,e.clientY),key=el&&el.closest('[data-m]');
+    if(!key||+key.dataset.m===slidePointers.get(e.pointerId))return;
+    const m=+key.dataset.m;slidePointers.set(e.pointerId,m);buzz(8);liveNote(m,e.pointerId);
+    $$('.wkey.down,.bkey.down').forEach(k=>k.classList.remove('down'));key.classList.add('down');
+  });
 }
+const slidePointers=new Map(),padPointers=new Map();
 
 /* ==================== Live Loops / Smart Drums / Loop Library ==================== */
 function renderLiveGrid(){
@@ -1048,10 +1330,12 @@ function helpSheet(){
     [['播放与节拍','金色键播放；循环键控制 4 小节循环；节拍器键开节拍声；点 BPM 改速度/摇摆。'],
      ['编排','每个轨道下面 16 个格子=1 小节 16 分音符。点格子写音符，点轨道名选中，M 静音 / S 独奏 / ↑ 上移 / × 删除。'],
      ['钢琴卷帘','选中轨道进「卷帘」：点空格加音符，按住拖动改小节位置和音高，拖音符右缘改时值；下方力度条调强弱，顶部可撤销/量化/复制小节。'],
-     ['14 种乐器','「乐器」页选分类和音色，键盘支持多指和弦；开「演奏录入」后弹奏会直接写进所选轨道；「设为所选轨音色」可换整轨声音。'],
+     ['乐器与滑奏','15 种音色，键盘支持多指和弦和滑动连奏（按住不松手在琴键上滑）；开「演奏录入」后弹奏直接写进所选轨道。'],
+     ['人声采样变调','录音轨录完后点「转采样」，App 自动截取最响片段并检测音高；到「乐器→采样→人声采样」弹键盘，每个键都是你的人声变调。'],
+     ['时间线剪辑','「时间线」页像视频剪辑软件：音频块拖动移动、拖边缘修剪、✂ 分割、复制、删除；乐句块拖到其他小节自动换位。'],
      ['现场与智能鼓机','「现场」16 格可点亮循环实时叠加，下方乐段库给空格分配乐段，「固化到轨道」变成普通轨；智能鼓机按风格一键生成鼓轨。'],
-     ['录音与效果器','「混音」页每轨有 7 个效果旋钮（EQ/压缩/失真/延迟/混响），FX 键旁通；红键录音自动生成音频轨。'],
-     ['导出与设置','右上角菜单可新建工程模板、导出 WAV、改设置（横竖屏）。工程自动保存在本机。']]
+     ['录音与效果器','「混音」页每轨有 7 个效果旋钮（EQ/压缩/失真/延迟/混响），FX 键旁通；红键录音写入时间线。'],
+     ['导出与设置','菜单可新建模板、导出/导入工程文本、导出 WAV、改横竖屏。工程自动保存在本机。']]
      .map(x=>'<div class="wstep"><i>?</i><div><b>'+x[0]+'</b><small>'+x[1]+'</small></div></div>').join('')+
     '<button class="opt" id="hSet" style="margin-top:12px;justify-content:center">打开屏幕方向设置</button>');
   $('#shClose').onclick=closeSheet;$('#hSet').onclick=settingsSheet;
@@ -1071,13 +1355,14 @@ function menu(){
     '<button class="opt" id="mSettings"><svg viewBox="0 0 24 24">'+IC.set+'</svg><div>设置 · 屏幕方向<small>当前：'+({auto:'跟随系统',portrait:'固定竖屏',landscape:'固定横屏'}[state.orientation])+'</small></div></button>'+
     '<button class="opt" id="mNew"><svg viewBox="0 0 24 24">'+IC.new+'</svg><div>新建工程<small>空白 / 流行乐队 / 电子舞曲 / 人声弹唱</small></div></button>'+
     '<button class="opt" id="mExport"><svg viewBox="0 0 24 24">'+IC.exp+'</svg><div>导出 WAV 混音<small>离线渲染全部轨道与现场循环</small></div></button>'+
+    '<button class="opt" id="mProj"><svg viewBox="0 0 24 24">'+IC.save+'</svg><div>导出 / 导入工程文本<small>把工程复制成文本分享，或粘贴导入</small></div></button>'+
     '<button class="opt" id="mAdd"><svg viewBox="0 0 24 24">'+IC.add+'</svg><div>添加轨道<small>14 种音色 + 人声录音轨</small></div></button>'+
     '<button class="opt" id="mBpm"><svg viewBox="0 0 24 24">'+IC.bpm+'</svg><div>速度与摇摆<small>当前 '+state.bpm+' BPM · 摇摆 '+Math.round(state.swing*100)+'%</small></div></button>'+
     '<button class="opt" id="mRename"><svg viewBox="0 0 24 24">'+IC.save+'</svg><div>重命名工程<small>当前：'+esc(state.name)+'</small></div></button>'+
     '<button class="opt" id="mDemo"><svg viewBox="0 0 24 24">'+IC.new+'</svg><div>恢复演示曲 Midnight Neon<small>载入 5 轨示例工程</small></div></button>'+
-    '<div style="font-size:10px;color:var(--dim);text-align:center;margin-top:10px;line-height:1.6">KAGURA STUDIO v2.1 · 全离线 Web Audio<br>数据仅存本机，不联网、不上传</div>');
+    '<div style="font-size:10px;color:var(--dim);text-align:center;margin-top:10px;line-height:1.6">KAGURA STUDIO v2.2 · 全离线 Web Audio<br>数据仅存本机，不联网、不上传</div>');
   $('#shClose').onclick=closeSheet;$('#mSettings').onclick=settingsSheet;$('#mNew').onclick=templateSheet;
-  $('#mExport').onclick=()=>{closeSheet();exportWav();};$('#mAdd').onclick=addTrackSheet;
+  $('#mExport').onclick=()=>{closeSheet();exportWav();};$('#mProj').onclick=projectSheet;$('#mAdd').onclick=addTrackSheet;
   $('#mBpm').onclick=bpmSheet;$('#mRename').onclick=renameSheet;
   $('#mDemo').onclick=()=>{if(!confirm('恢复演示曲会覆盖当前工程，确定吗？'))return;
     stopPlay(true);state.name=DATA.demo.name;state.bpm=DATA.demo.bpm;state.tracks=clone(DATA.demo.tracks);state.selId=state.tracks[0].id;
@@ -1094,6 +1379,36 @@ function addTrackSheet(){
       fx:fxDef({reverb:10,comp:20}),steps:new Array(totalSteps()).fill(null),startStep:0,durationSteps:0,audioData:null}:makeTrack(o.id);
     state.tracks.push(t);state.selId=t.id;syncNodes();renderAll();markDirty();closeSheet();toast('已添加 '+o.name);});
 }
+function projectSheet(){
+  ensureStepsAll();ensureAudioClipsAll();
+  const json=JSON.stringify({name:state.name,bpm:state.bpm,bars:state.bars,swing:state.swing,masterVol:state.masterVol,tracks:state.tracks,liveCells:state.liveCells});
+  openSheet('<div class="sheet-h"><b>导出 / 导入工程</b><button class="icon-btn" id="shClose">×</button></div>'+
+    '<div class="card-title">导出：全选复制下面的文本即可分享</div>'+
+    '<textarea id="pexp" readonly style="width:100%;height:110px;font-size:10px;font-family:ui-monospace,monospace;padding:9px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line2);user-select:text;-webkit-user-select:text">'+esc(json)+'</textarea>'+
+    '<button class="opt" id="pCopy" style="margin-top:8px;justify-content:center">复制到剪贴板</button>'+
+    '<div class="card-title" style="margin-top:14px">导入：粘贴工程文本后点导入</div>'+
+    '<textarea id="pimp" style="width:100%;height:90px;font-size:10px;font-family:ui-monospace,monospace;padding:9px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line2);user-select:text;-webkit-user-select:text" placeholder="粘贴这里"></textarea>'+
+    '<button class="opt" id="pImp" style="margin-top:8px;justify-content:center">导入并替换当前工程</button>');
+  $('#shClose').onclick=closeSheet;
+  $('#pCopy').onclick=()=>{$('#pexp').select();let ok=false;
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(json).then(()=>toast('已复制'),()=>{});
+    try{ok=document.execCommand('copy');}catch(e){}
+    if(ok)toast('已复制');};
+  $('#pImp').onclick=()=>{
+    try{const p=JSON.parse($('#pimp').value);
+      if(!p||!Array.isArray(p.tracks)||!p.tracks.length){toast('格式不对：需要含 tracks 的工程 JSON');return;}
+      if(!confirm('导入会替换当前工程，确定吗？'))return;
+      stopPlay(true);state.name=p.name||'导入工程';state.bpm=p.bpm||92;state.bars=p.bars||4;
+      state.masterVol=p.masterVol??85;state.swing=p.swing||0;state.tracks=p.tracks;
+      state.liveCells=Array.isArray(p.liveCells)&&p.liveCells.length===16?p.liveCells:new Array(16).fill(null);
+      state.selId=state.tracks[0].id;state.bar=0;state.cursorStep=0;state.rollSel=null;
+      state.tracks.forEach(t=>{if(!t.instId)t.instId=t.type==='drums'?'drum808':'rhodes';t.fx=fxDef(t.fx);ensureAudioClips(t);});
+      rebuildNodes();renderAll();save();closeSheet();toast('导入成功 · '+state.tracks.length+' 轨');
+    }catch(e){toast('JSON 解析失败');}
+  };
+}
+function ensureStepsAll(){state.tracks.forEach(ensureSteps);}
+function ensureAudioClipsAll(){state.tracks.forEach(ensureAudioClips);}
 function bpmSheet(){
   openSheet('<div class="sheet-h"><b>速度与摇摆</b><button class="icon-btn" id="shClose">×</button></div>'+
     '<div style="display:flex;justify-content:space-between;padding:6px 0"><span>速度</span><span class="chip gold tnum" id="bpmVal">'+state.bpm+' BPM</span></div>'+
@@ -1138,10 +1453,15 @@ function stopRecording(){
 function finishRecording(blob){const r=new FileReader();r.onload=()=>decodeAndAttach(r.result);r.readAsDataURL(blob);}
 function decodeAndAttach(dataUrl){
   if(!ctx)return;fetch(dataUrl).then(r=>r.arrayBuffer()).then(ab=>ctx.decodeAudioData(ab)).then(buf=>{
-    const t=selTrack(),st=state.recStartStep,durSteps=Math.min(totalSteps()-st,Math.max(1,Math.ceil(buf.duration/stepDur)));
-    audioTrackBuffers[t.id]=buf;t.startStep=st;t.durationSteps=durSteps;t.name='录音 '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
-    try{const bytes=atob(dataUrl.split(',')[1]||'');t.audioData=bytes.length<450000?dataUrl:null;}catch(e){t.audioData=null;}
-    renderAll();markDirty();toast('录音已写入「'+t.name+'」');
+    const t=selTrack(),st=clamp(state.recStartStep,0,totalSteps()-1);
+    const durSteps=clamp(Math.ceil(buf.duration/stepDur),1,totalSteps()-st);
+    ensureAudioClips(t);
+    const clipId=uid();
+    const clip={id:clipId,bufId:clipId,startStep:st,durSteps,offSteps:0,audioData:null};
+    try{const bytes=atob(dataUrl.split(',')[1]||'');clip.audioData=bytes.length<450000?dataUrl:null;}catch(e){clip.audioData=null;}
+    audioTrackBuffers[clip.bufId]=buf;computePeaks(clip.bufId,buf);
+    t.clips.push(clip);
+    renderAll();markDirty();toast('录音已写入时间线 · 第 '+(st+1)+' 格起 · '+durSteps+' 格长');
   }).catch(()=>toast('录音解码失败，请重试'));
 }
 function encodeWav(buf){const ch=buf.numberOfChannels,len=buf.length,sr=buf.sampleRate,bytes=44+len*ch*2,ab=new ArrayBuffer(bytes),v=new DataView(ab);
@@ -1184,6 +1504,7 @@ function setView(v){state.view=v;$$('.view').forEach(x=>x.classList.toggle('on',
   $$('#tabs .tab,#bnav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
   if(v==='roll'){drawRoll();renderRollTools();renderRollFoot();}
   if(v==='live'){renderLiveGrid();renderSmart();renderLoopCats();renderLoopList();}
+  if(v==='timeline'){renderTlTools();drawTimeline();}
   if(v==='mix')drawScope();if(v==='inst')renderInstUI();}
 function updatePlayBtn(){const b=$('#playBtn');b.classList.toggle('playing',state.playing);
   b.innerHTML=state.playing?'<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>':'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>';}
@@ -1203,7 +1524,7 @@ function boot(){
     state.swing=loaded.swing||0;state.tracks=loaded.tracks;state.selId=loaded.tracks[0].id;
     if(Array.isArray(loaded.liveCells)&&loaded.liveCells.length===16)state.liveCells=loaded.liveCells;
   }
-  state.tracks.forEach(t=>{if(!t.instId)t.instId=t.type==='drums'?'drum808':'rhodes';t.fx=fxDef(t.fx);});
+  state.tracks.forEach(t=>{if(!t.instId)t.instId=t.type==='drums'?'drum808':'rhodes';t.fx=fxDef(t.fx);ensureAudioClips(t);});
   try{const st=localStorage.getItem('kagura_settings_v1');if(st){const o=JSON.parse(st);if(o&&o.orientation)state.orientation=o.orientation;}}catch(e){}
   applyOrientation(state.orientation,true);state.tracks.forEach(ensureSteps);
   $('#playBtn').onclick=()=>{buzz(state.playing?20:35);state.playing?stopPlay(false):startPlay();};
@@ -1217,7 +1538,10 @@ function boot(){
   $$('#tabs .tab,#bnav button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
   const cv=$('#rollCanvas');cv.addEventListener('pointerdown',rollPointerDown);cv.addEventListener('pointermove',rollPointerMove);
   window.addEventListener('pointerup',rollPointerUp);window.addEventListener('pointercancel',rollPointerUp);
-  window.addEventListener('pointerup',e=>{$$('.wkey.down,.bkey.down').forEach(k=>k.classList.remove('down'));});
+  const tcv=$('#tlCanvas');tcv.addEventListener('pointerdown',tlPointerDown);tcv.addEventListener('pointermove',tlPointerMove);
+  window.addEventListener('pointerup',tlPointerUp);window.addEventListener('pointercancel',tlPointerUp);
+  window.addEventListener('pointerup',e=>{slidePointers.delete(e.pointerId);padPointers.delete(e.pointerId);$$('.wkey.down,.bkey.down').forEach(k=>k.classList.remove('down'));});
+  window.addEventListener('pointercancel',e=>{slidePointers.delete(e.pointerId);padPointers.delete(e.pointerId);});
   $('#mask').onclick=e=>{if(e.target===$('#mask'))closeSheet();};
   window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();state.playing?stopPlay(false):startPlay();}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}});
@@ -1226,7 +1550,8 @@ function boot(){
   $('#wStart').onclick=()=>$('#welcome').classList.remove('on');
   $('#wNew').onclick=()=>{$('#welcome').classList.remove('on');templateSheet();};
   renderAll();drawScope();
-  window.__KAGURA__={state,startPlay,stopPlay,exportWav,setView,menu,settingsSheet,helpSheet,templateSheet,applyOrientation,undo,redo,renderAll,renderInstUI,renderLiveGrid,renderLoopList,getGraph:()=>graph};
+  window.__KAGURA__={state,startPlay,stopPlay,exportWav,setView,menu,settingsSheet,helpSheet,templateSheet,applyOrientation,undo,redo,renderAll,renderInstUI,renderLiveGrid,renderLoopList,renderTlTools,drawTimeline,getGraph:()=>graph,getBuffers:()=>audioTrackBuffers,
+    test:{makeSamplerFromAudio,tlSplit,tlDelete,tlCopyClip,ensureAudioClips}};
 }
 boot();
 })();

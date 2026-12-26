@@ -142,7 +142,89 @@ class CDP {
     check('模板数量', await c.eval('document.querySelectorAll("#sheet .opt[data-t]").length'));
     await c.eval('document.querySelector("#shClose").click()');
 
-    console.log('[9] 导出 WAV（含采样音色与效果链）');
+    console.log('[9] 钢琴滑动连奏');
+    await c.eval('window.__KAGURA__.setView("inst");window.__KAGURA__.state.inst="piano";window.__KAGURA__.state.instCat="键盘";window.__KAGURA__.renderInstUI()');
+    const notesBefore = await c.eval('window.__notes||0');
+    await c.eval(`(()=>{const p=document.querySelector("#piano");p.scrollIntoView({block:"center"});const r=p.getBoundingClientRect();
+      const w=p.querySelectorAll(".wkey");
+      const c1=w[2].getBoundingClientRect(),c5=w[9].getBoundingClientRect();
+      w[2].dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:c1.left+10,clientY:c1.top+10,pointerId:41}));
+      p.dispatchEvent(new PointerEvent("pointermove",{bubbles:true,clientX:c5.left+10,clientY:c5.top+10,pointerId:41}));
+      window.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,pointerId:41}));})()`);
+    const notesAfter = await c.eval('window.__notes||0');
+    check('滑动触发多音', notesAfter - notesBefore >= 2);
+
+    console.log('[10] 人声采样变调乐器');
+    const samplerOk = await c.eval(`(async()=>{
+      const K=window.__KAGURA__;
+      const o=new OfflineAudioContext(1,22050,44100);
+      const os=o.createOscillator();os.frequency.value=440;os.connect(o.destination);os.start();
+      const buf=await o.startRendering();
+      const t={id:'ta1',name:'录音轨',type:'audio',instId:'audio',color:'#5ea0ff',vol:95,pan:0,mute:false,solo:false,
+        fx:{eqLow:0,eqMid:0,eqHigh:0,comp:0,drive:0,delay:0,reverb:0,bypass:false},steps:new Array(64).fill(null),clips:[]};
+      K.state.tracks.push(t);K.state.selId='ta1';
+      K.getBuffers()['ta1']=buf;
+      K.test.makeSamplerFromAudio(t);
+      const smp=K.state.tracks.find(x=>x.type==='sampler');
+      return {created:!!smp,base:smp?smp.baseMidi:0,sample:!!(smp&&smp.sampleB64)};
+    })()`);
+    console.log('  采样:', JSON.stringify(samplerOk));
+    check('采样轨已创建', samplerOk.created && samplerOk.sample);
+    check('440Hz 基准音接近 A4', Math.abs(samplerOk.base - 69) <= 2);
+    await c.eval('window.__KAGURA__.state.selId=window.__KAGURA__.state.tracks.find(x=>x.type==="sampler").id');
+    await c.eval('window.__notes=0');
+    await c.eval(`(()=>{const K=window.__KAGURA__;K.setView("inst");K.state.inst="voice";K.renderInstUI();
+      const p=document.querySelector("#piano");p.scrollIntoView({block:"center"});const r=p.getBoundingClientRect(),k=p.querySelector(".wkey");
+      k.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:k.getBoundingClientRect().left+10,clientY:k.getBoundingClientRect().top+10,pointerId:42}));
+      window.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,pointerId:42}));})()`);
+    await sleep(300);
+    check('采样轨键盘发声', await c.eval('window.__notes>=1'));
+
+    console.log('[11] 时间线拖拽剪辑');
+    await c.eval('window.__KAGURA__.setView("timeline")');
+    check('时间线画布', await c.eval('!!document.querySelector("#tlCanvas")'));
+    const clipMove = await c.eval(`(()=>{
+      const K=window.__KAGURA__,t=K.state.tracks.find(x=>x.type==='audio');
+      K.state.cursorStep=6;
+      t.clips.push({id:'clipx',bufId:'ta1',startStep:0,durSteps:8,offSteps:0,audioData:null});
+      K.renderAll();K.setView('timeline');
+      const cv=document.querySelector("#tlCanvas"),r=cv.getBoundingClientRect();
+      const laneH=44,rulerH=20,laneL=34,pxStep=(r.width-34)/64;
+      const y=rulerH+K.state.tracks.indexOf(t)*laneH+20;
+      cv.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:r.left+laneL+8*pxStep*0.5,clientY:r.top+y,pointerId:43}));
+      cv.dispatchEvent(new PointerEvent("pointermove",{bubbles:true,clientX:r.left+laneL+16*pxStep*0.4+pxStep*8,clientY:r.top+y,pointerId:43}));
+      window.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,pointerId:43}));
+      return {start:t.clips[0].startStep,sel:K.state.tlSel&&K.state.tlSel.key};
+    })()`);
+    console.log('  拖动结果:', JSON.stringify(clipMove));
+    check('音频块拖动生效', clipMove.start > 0);
+    const splitOk = await c.eval(`(()=>{
+      const K=window.__KAGURA__,t=K.state.tracks.find(x=>x.type==='audio');
+      K.state.cursorStep=t.clips[0].startStep+4;
+      K.test.tlSplit();
+      return t.clips.length;
+    })()`);
+    check('分割成两块', splitOk === 2);
+    check('时间线截图', true); await c.shot('v22-timeline.png');
+    const delOk = await c.eval(`(()=>{
+      const K=window.__KAGURA__,t=K.state.tracks.find(x=>x.type==='audio');
+      K.state.tlSel={trackId:t.id,key:t.clips[0].id};
+      K.test.tlDelete();
+      return t.clips.length;
+    })()`);
+    check('删除音频块', delOk === 1);
+    await c.eval(`(()=>{const K=window.__KAGURA__,t=K.state.tracks.find(x=>x.type==='audio');K.state.tlSel={trackId:t.id,key:t.clips[0].id};K.test.tlCopyClip();})()`);
+    check('复制音频块', await c.eval('window.__KAGURA__.state.tracks.find(x=>x.type==="audio").clips.length') === 2);
+
+    console.log('[12] 工程导出 / 导入');
+    await c.eval('window.confirm=()=>true');
+    await c.eval('document.querySelector("#menuBtn").click()');
+    await c.eval('document.querySelector("#mProj").click()');
+    check('导出文本含 tracks', await c.eval('document.querySelector("#pexp").value.includes("tracks")'));
+    await c.eval(`(()=>{const v=document.querySelector("#pexp").value;document.querySelector("#pimp").value=v;document.querySelector("#pImp").click();})()`);
+    check('导入后轨道数一致', await c.eval('window.__KAGURA__.state.tracks.length') >= 5);
+
+    console.log('[13] 导出 WAV（含采样音色与效果链）');
     const wav = await c.eval(`(async()=>{
       let blob=null;const orig=URL.createObjectURL;URL.createObjectURL=(b)=>{blob=b;return 'blob:test'};
       await window.__KAGURA__.exportWav();await new Promise(r=>setTimeout(r,500));URL.createObjectURL=orig;

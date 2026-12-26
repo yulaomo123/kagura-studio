@@ -85,6 +85,32 @@ class CDP {
     await c.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true });
     await c.eval('window.__KAGURA__.setView("tracks")');
     await c.shot('12-landscape.png');
+    await c.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await c.eval('window.__KAGURA__.applyOrientation("auto",true)');
+
+    // v2.2：人声采样乐器 + 时间线
+    await c.eval(`(async()=>{
+      const K=window.__KAGURA__;
+      const o=new OfflineAudioContext(1,22050,44100);
+      const os=o.createOscillator();os.frequency.value=440;os.connect(o.destination);os.start();
+      const buf=await o.startRendering();
+      const t={id:'shot_a1',name:'录音轨',type:'audio',instId:'audio',color:'#5ea0ff',vol:95,pan:0,mute:false,solo:false,
+        fx:{eqLow:0,eqMid:0,eqHigh:0,comp:0,drive:0,delay:0,reverb:0,bypass:false},steps:new Array(64).fill(null),clips:[
+          {id:'shot_c1',bufId:'shot_c1',startStep:0,durSteps:16,offSteps:0}]};
+      K.state.tracks.push(t);K.state.selId='shot_a1';K.getBuffers()['shot_c1']=buf;
+      K.test.makeSamplerFromAudio(t);
+      K.setView('inst');K.state.inst='voice';K.state.instCat='采样';K.renderInstUI();
+      document.querySelector('#piano').scrollIntoView({block:'center'});
+    })()`);
+    await c.shot('13-sampler.png');
+
+    await c.eval(`(()=>{
+      const K=window.__KAGURA__;
+      const t=K.state.tracks.find(x=>x.type==='audio');
+      t.clips.push({id:'shot_c2',bufId:'shot_c1',startStep:20,durSteps:10,offSteps:0});
+      K.setView('timeline');K.renderAll();K.drawTimeline();
+    })()`);
+    await c.shot('14-timeline.png');
     console.log('done');
   } finally { if (ws) ws.close(); proc.kill('SIGKILL'); }
 })().catch(e => { console.error('failed:', e); process.exit(1); });

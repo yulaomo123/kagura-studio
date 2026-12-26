@@ -20,7 +20,8 @@ const instruments = [
   { id: 'lead',       name: '主音合成',   cat: '合成', color: '#f17494', engine: 'synth', preset: 'lead' },
   { id: 'bell',       name: '玻璃钟琴',   cat: '合成', color: '#f7dcab', engine: 'synth', preset: 'bell' },
   { id: 'drum808',    name: '808 鼓机',   cat: '鼓组', color: '#f3a257', engine: 'drums' },
-  { id: 'drumAcoustic',name:'原声鼓组',   cat: '鼓组', color: '#e8d06a', engine: 'drums' }
+  { id: 'drumAcoustic',name:'原声鼓组',   cat: '鼓组', color: '#e8d06a', engine: 'drums' },
+  { id: 'voice',      name: '人声采样',   cat: '采样', color: '#f7a8c4', engine: 'sampler' }
 ];
 const drums = [
   { name: '底鼓', en: 'KICK',  color: '#f3a257' },
