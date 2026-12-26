@@ -1,0 +1,84 @@
+# Kagura Studio
+
+一个**离线可用、完全开源**的安卓音乐制作 App（类 GarageBand 工作流）。单文件 HTML + Web Audio 引擎，套一层原生 WebView 壳打包成 APK；不需要 Gradle、不需要 Android Studio、不需要联网。
+
+## 功能
+
+- **14 种离线乐器**：加性非谐原声钢琴、FM 电钢 Rhodes、Karplus-Strong 原声/电吉他与原声贝斯、弦乐合奏（JS DSP 实时生成采样缓冲）；风琴、合成贝斯、铺底、拨弦、主音、钟琴；808 与原声两套 12 件鼓组。
+- **多轨编排**：4 小节 × 16 分音符步进网格，静音 / 独奏 / 轨序调整 / 音量，撤销重做。
+- **钢琴卷帘**：点空格加音符、拖动改位置与音高、拖右缘改时值、力度编辑、量化、复制/清空小节。
+- **每轨效果链**：低/中/高 EQ、压缩、失真、延迟、混响，带旁通开关；母带 EQ + 压缩 + 软限幅 + 实时频谱。
+- **Live Loops 与智能鼓机**：16 格现场循环按小节对齐叠加，可一键固化为普通轨道；6 种风格按密度生成鼓轨；12 个内置循环乐段。
+- **录音与导出**：麦克风录音生成音频轨；OfflineAudioContext 离线渲染立体声 WAV，安卓端自动存到 `Music/Kagura Studio`。
+- **设置与引导**：跟随系统 / 固定竖屏 / 固定横屏（横屏双列布局）；4 套工程模板；首次启动三步引导与内置帮助；自动本地保存并兼容 v1 工程迁移。
+
+## 目录结构
+
+```
+kagura-studio/
+├── src/
+│   ├── template.html         # 界面骨架与样式
+│   ├── app.js                # 音频引擎、采样合成、卷帘、Live Loops、交互
+│   └── build.js              # 三段式构建：注入数据生成单文件 index.html
+├── app/src/main/
+│   ├── AndroidManifest.xml
+│   ├── java/com/kagura/studio/MainActivity.java   # WebView + 原生桥接
+│   ├── res/                  # 图标、主题、字符串
+│   └── assets/index.html     # 构建产物（可直接粘进 WebView）
+├── scripts/
+│   ├── gen_icons.py          # 生成 minSdk 21 PNG 回退图标
+│   ├── verify.cjs            # Edge 无头浏览器全量交互验证
+│   └── diag.cjs              # 逐轨电平诊断
+└── build-native.sh           # 无 Gradle 七步 APK 构建脚本
+```
+
+## 构建
+
+### 1. 生成单文件 HTML
+
+```bash
+node src/build.js
+```
+
+产物同时写入 `app/src/main/assets/index.html` 和 `output/KaguraStudio.html`。直接用浏览器打开后者即可试用全部功能。
+
+### 2. 准备工具链（不随仓库提交大体积 jar）
+
+在 `toolchain/` 下放四个文件：
+
+| 文件 | 来源 |
+|---|---|
+| `aapt2-8.13.2-14304508-windows.jar` | `com.google.android.tools:aapt2:8.13.2-14304508` |
+| `android-all.jar` | `org.robolectric:android-all:14-robolectric-10818077` |
+| `r8-8.13.25.jar` | `com.android.tools:r8:8.13.25` |
+| `apksig-8.7.3.jar` | `com.android.tools.build:apksig:8.7.3` |
+
+需要 JDK 17+、Python 3（生成回退图标需 Pillow）、Node.js 18+。
+
+### 3. 打包签名 APK
+
+```bash
+python scripts/gen_icons.py
+bash build-native.sh
+```
+
+脚本会依次执行：解压 aapt2 → 编译资源 → aapt2 link（写入 versionCode/versionName）→ javac → d8 → 打包 dex + assets → apksig 签名。首次运行会在 `signing/` 生成 keystore，请自行保管，**切勿提交到仓库**。
+
+## 验证
+
+```bash
+node scripts/verify.cjs
+```
+
+使用 Edge 无头浏览器以 `file://` 在 390×844 手机视口走通欢迎引导、播放、编排、卷帘、乐器、Live Loops、混音、设置/模板/帮助、WAV 导出九条路径，断言 0 个未捕获 JS 异常。可通过 `EDGE_PATH` 指定本机浏览器路径。
+
+## 技术说明
+
+- 所有音色由 Web Audio 与 JavaScript DSP 在本地合成，不含任何第三方商业采样，可自由分发。
+- 工程数据存于 WebView 的 localStorage，不联网、不上传、不跨设备同步。
+- 安卓原生桥 `NativeAudio` 提供：麦克风录音（`MediaRecorder`）、录音数据回传、WAV 保存到 Music 目录、屏幕方向锁定；`AndroidManifest.xml` 已声明 `RECORD_AUDIO`，运行时动态申请。
+- 这不是 GarageBand 的逐功能复刻：Alchemy、智能弦乐、Amp Designer、AUv3 插件与苹果商用采样库不在本项目范围内。
+
+## 许可
+
+[MIT](LICENSE) — 可自由使用、修改、分发，保留版权声明即可。

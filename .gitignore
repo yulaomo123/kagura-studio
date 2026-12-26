@@ -1,0 +1,17 @@
+# 签名密钥，绝不提交
+signing/
+*.jks
+*.p12
+
+# 第三方构建工具链（体积大，按 README 自行下载）
+toolchain/*.jar
+toolchain/aapt2.exe
+
+# 构建缓存与浏览器验证配置
+build-native/
+output/
+edge-profile/
+
+# 系统文件
+.DS_Store
+Thumbs.db
