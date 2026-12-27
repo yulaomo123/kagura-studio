@@ -12,11 +12,11 @@
 
 | 多轨编排 | 钢琴卷帘 |
 |---|---|
-| ![编排](https://github.com/yulaomo123/kagura-studio/releases/download/v2.2/02-tracks.png) | ![卷帘](https://github.com/yulaomo123/kagura-studio/releases/download/v2.2/03-roll.png) |
+| ![编排](docs/images/02-tracks.png) | ![卷帘](docs/images/03-roll.png) |
 
 | Live Loops 与智能鼓机 | 混音台与效果器 |
 |---|---|
-| ![现场](https://github.com/yulaomo123/kagura-studio/releases/download/v2.2/06-live.png) | ![混音](https://github.com/yulaomo123/kagura-studio/releases/download/v2.2/07-mix.png) |
+| ![现场](docs/images/06-live.png) | ![混音](docs/images/07-mix.png) |
 
 | 人声采样（v2.2） | 时间线剪辑（v2.2） |
 |---|---|
