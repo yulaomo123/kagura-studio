@@ -8,8 +8,8 @@ BUILD="$ROOT/build-native"
 OUT="$ROOT/output"
 ALIAS="kagurastudio"
 PASS="kagurastudio"
-VERSION_CODE=6
-VERSION_NAME="2.2"
+VERSION_CODE=7
+VERSION_NAME="2.3"
 
 AAPT2="$TC/aapt2.exe"
 ANDROID_JAR="$TC/android-all.jar"
@@ -110,7 +110,7 @@ JAVAEOF
 javac -cp "$APKSIG" -d "$BUILD/pkg" "$BUILD/pkg/SignApk.java"
 java -cp "$BUILD/pkg;$APKSIG" SignApk "$BUILD/pkg/final.apk" "$BUILD/pkg/final-signed.apk" "$ALIAS" "$APP/signing/temp.p12" "$PASS"
 
-APK="$OUT/KaguraStudio-v2.2.apk"
+APK="$OUT/KaguraStudio-v$VERSION_NAME.apk"
 cp "$BUILD/pkg/final-signed.apk" "$APK"
 echo "=== done ==="
 ls -lh "$APK"

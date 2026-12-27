@@ -86,6 +86,8 @@ button{cursor:pointer}
 .pill{padding:5px 9px;border-radius:7px;font-size:11px;font-weight:650;white-space:nowrap;
   border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted)}
 .pill.on{background:var(--gold-soft);border-color:rgba(233,185,110,.45);color:var(--gold-hi)}
+.pill.black{background:rgba(139,123,246,.08);border-color:rgba(139,123,246,.24);color:#b7adf7}
+.pill.black.on{background:rgba(139,123,246,.22);border-color:var(--violet);color:#e4dcff}
 .card{background:linear-gradient(160deg,rgba(28,32,44,.96),rgba(16,18,26,.98));border:1px solid var(--line);
   border-radius:var(--radius);padding:12px;margin-bottom:10px;box-shadow:0 5px 18px rgba(0,0,0,.2)}
 .card-title{font-size:11px;font-weight:700;letter-spacing:1.1px;color:var(--muted);margin-bottom:9px;text-transform:uppercase}
@@ -300,7 +302,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
   <main class="content">
     <div class="view on" id="v-tracks">
       <div class="sec-head"><span class="sec-title">多轨编排</span><button class="mini-btn gold" id="addTrackBtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>添加轨道</button></div>
-      <p class="hint">点格子写音符/鼓点，点轨道选中后去「卷帘」细调音高和时值；M 静音、S 独奏。</p>
+      <p class="hint">点格子写音符/鼓点，−/+ 切八度覆盖全半音，「和弦」开可叠和弦；选中轨道去「卷帘」细调；M 静音、S 独奏。</p>
       <div class="bar-row" id="barRow"></div>
       <div class="note-bar" id="noteBar"></div>
       <div id="trackList"></div>
@@ -308,7 +310,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 
     <div class="view" id="v-roll">
       <div class="sec-head"><span class="sec-title">钢琴卷帘 · <span id="rollTrackName">—</span></span><span class="tr-tag" id="rollRange">C3–C4</span></div>
-      <p class="hint">点空格加音符 · 拖动音符改位置/音高 · 拖右缘改时值 · 点已选音符下方可删</p>
+      <p class="hint">点空格加音符 · 拖动音符改位置/音高（拖到有音符格自动交换）· 拖右缘改时值 · 开「和弦」叠多声部</p>
       <div class="roll-tools" id="rollTools"></div>
       <div class="roll-wrap"><canvas id="rollCanvas"></canvas></div>
       <div class="roll-foot" id="rollFoot"></div>
@@ -338,7 +340,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 
     <div class="view" id="v-timeline">
       <div class="sec-head"><span class="sec-title">时间线 · 拖拽剪辑</span><span class="tr-tag" id="tlSelInfo">未选中片段</span></div>
-      <p class="hint">音频块：拖动移动、拖左右边缘修剪、✂ 分割；乐句块（小节）：拖到其他小节自动换位。支持撤销。</p>
+      <p class="hint">点上方标尺定位分割播放头；音频块拖动移动、拖左右边缘修剪、✂ 分割；乐句块拖到其他小节自动换位。支持撤销。</p>
       <div class="roll-tools" id="tlTools"></div>
       <div class="roll-wrap"><canvas id="tlCanvas" style="touch-action:none"></canvas></div>
     </div>

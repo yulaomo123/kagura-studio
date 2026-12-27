@@ -18,7 +18,7 @@ const fxDef=o=>Object.assign({eqLow:0,eqMid:0,eqHigh:0,comp:0,drive:0,delay:0,re
 const state={
   name:DATA.demo.name,bpm:DATA.demo.bpm,bars:DATA.demo.bars,swing:0,masterVol:DATA.demo.masterVol,
   loop:true,metro:false,playing:false,tracks:clone(DATA.demo.tracks),selId:DATA.demo.tracks[0].id,
-  bar:0,note:60,drum:0,vel:.85,orientation:'auto',view:'tracks',inst:'piano',octave:3,sustain:false,writeMode:false,
+  bar:0,note:60,drum:0,vel:.85,noteOct:2,chordMode:false,orientation:'auto',view:'tracks',inst:'piano',octave:3,sustain:false,writeMode:false,
   loopCat:'全部',smartStyle:'pop',smartDensity:70,slot:null,liveCells:new Array(16).fill(null),
   rollOct:3,rollLen:2,rollSnap:1,rollSel:null,rollPitchBase:48,
   cursorStep:0,playhead:0,recording:false,recStartStep:0,lastVisStep:-1,lastBar:-1,dirty:false
@@ -68,7 +68,7 @@ function createGraph(ac,offline){
   const fb=ac.createGain();fb.gain.value=.26;const delRet=ac.createGain();delRet.gain.value=.34;
   delay.connect(fb);fb.connect(delay);delay.connect(delRet);delRet.connect(master);
   const liveBus=ac.createGain();liveBus.gain.value=.8;liveBus.connect(master);
-  return {ac,master,meqL,meqM,meqH,comp,analyser,conv,delay,liveBus,noise:makeNoise(ac,2),nodes:{}};
+  return {ac,offline:!!offline,master,meqL,meqM,meqH,comp,analyser,conv,delay,liveBus,noise:makeNoise(ac,2),nodes:{}};
 }
 function nodeFor(t,gr){
   const G=gr||graph;if(!G)return null;
@@ -87,16 +87,17 @@ function nodeFor(t,gr){
     G.nodes[t.id]={drive,eqL,eqM,eqH,comp,pan,g,rev,del,lastDrive:-1};
   }
   const n=G.nodes[t.id],now=G.ac.currentTime,fx=fxDef(t.fx),active=!fx.bypass;
-  n.g.gain.setTargetAtTime(isAudible(t)?t.vol/100:0,now,.015);
-  if(n.pan)n.pan.pan.setTargetAtTime((t.pan||0)/100,now,.02);
+  const set=(p,v,tc)=>G.offline?p.setValueAtTime(v,now):p.setTargetAtTime(v,now,tc);
+  set(n.g.gain,isAudible(t)?t.vol/100:0,.015);
+  if(n.pan)set(n.pan.pan,(t.pan||0)/100,.02);
   if(fx.drive!==n.lastDrive){n.drive.curve=fx.drive>0?driveCurve(fx.drive):null;n.lastDrive=fx.drive;}
-  n.eqL.gain.setTargetAtTime(active?fx.eqLow*.12:0,now,.02);
-  n.eqM.gain.setTargetAtTime(active?fx.eqMid*.12:0,now,.02);
-  n.eqH.gain.setTargetAtTime(active?fx.eqHigh*.12:0,now,.02);
-  n.comp.threshold.setTargetAtTime(active?(-18+fx.comp*.14):-18,now,.02);
-  n.comp.ratio.setTargetAtTime(1+(active?fx.comp/100*6:0),now,.02);
-  n.rev.gain.setTargetAtTime(active?fx.reverb/100:0,now,.02);
-  n.del.gain.setTargetAtTime(active?fx.delay/100:0,now,.02);
+  set(n.eqL.gain,active?fx.eqLow*.12:0,.02);
+  set(n.eqM.gain,active?fx.eqMid*.12:0,.02);
+  set(n.eqH.gain,active?fx.eqHigh*.12:0,.02);
+  set(n.comp.threshold,active?(-18+fx.comp*.14):-18,.02);
+  set(n.comp.ratio,1+(active?fx.comp/100*6:0),.02);
+  set(n.rev.gain,active?fx.reverb/100:0,.02);
+  set(n.del.gain,active?fx.delay/100:0,.02);
   return n;
 }
 function syncNodes(gr){state.tracks.forEach(t=>nodeFor(t,gr));}
@@ -290,8 +291,18 @@ function detectPitch(buf,start,len){
 }
 function makeSamplerFromAudio(t){
   ensureAudioClips(t);
-  const bid=(t.clips&&t.clips[0]&&t.clips[0].bufId)||t.id;
-  const buf=audioTrackBuffers[bid];
+  let buf=null,clipNo=0;
+  const clips=t.clips||[];
+  if(clips.length>1){
+    let bestScore=-1;
+    clips.forEach((c,i)=>{
+      const b=audioTrackBuffers[c.bufId||c.id];if(!b||b.length<b.sampleRate*.12)return;
+      const d=b.getChannelData(0);let e=0;for(let j=0;j<d.length;j+=16)e+=d[j]*d[j];
+      const score=Math.sqrt(e/(d.length/16))*Math.min(1,b.duration/1.2);
+      if(score>bestScore){bestScore=score;buf=b;clipNo=i+1;}
+    });
+  }
+  if(!buf){const bid=(clips[0]&&clips[0].bufId)||t.id;buf=audioTrackBuffers[bid];clipNo=1;}
   if(!buf){toast('这条录音还没有音频数据，请先录音');return;}
   ensureAudio();
   const sr=buf.sampleRate,ch0=buf.getChannelData(0),frame=Math.floor(sr*.2);
@@ -314,7 +325,7 @@ function makeSamplerFromAudio(t){
     steps:new Array(totalSteps()).fill(null)};
   audioTrackBuffers['smp_'+st.id]=clipBuf;
   pushUndo();state.tracks.push(st);state.selId=st.id;syncNodes();renderAll();markDirty();
-  toast('采样乐器已创建 · 基准音 '+noteName(baseMidi)+' · 到「乐器」页弹奏变调');
+  toast('采样乐器已创建'+(clips.length>1?' · 取自第 '+clipNo+' 段录音':'')+' · 基准音 '+noteName(baseMidi)+' · 到「乐器」页弹奏变调');
 }
 function triggerStep(t,step,time,gr){
   const ev=t.steps[step];if(!ev)return;
@@ -401,13 +412,23 @@ function renderBars(){const el=$('#barRow');el.innerHTML='';
     b.onclick=()=>{state.bar=i;state.cursorStep=i*16;renderBars();renderTracks();drawRoll();};el.appendChild(b);}
   $('#projInfo').textContent=state.tracks.length+' 轨 · '+state.bars+' 小节';}
 function renderNoteBar(){const t=selTrack(),el=$('#noteBar');if(!t){el.innerHTML='';return;}
-  let opts;
-  if(t.type==='drums')opts=DATA.drums.map((d,i)=>({v:i,label:d.name}));
-  else{opts=[];for(let m=36;m<=72;m++)if([0,2,3,5,7,9,10].includes(m%12))opts.push({v:m,label:noteName(m)});}
-  const cur=t.type==='drums'?state.drum:state.note;
-  el.innerHTML='<label>'+(t.type==='drums'?'鼓件':'音高')+'</label><div class="pill-row" id="pillRow"></div><label>力度</label><input type="range" id="velRange" style="width:74px;flex:0 0 74px" min="20" max="100" value="'+Math.round(state.vel*100)+'">';
-  const pr=$('#pillRow');opts.forEach(o=>{const b=document.createElement('button');b.className='pill'+(cur===o.v?' on':'');b.textContent=o.label;
-    b.onclick=()=>{if(t.type==='drums')state.drum=o.v;else state.note=o.v;renderNoteBar();};pr.appendChild(b);});
+  const drums=t.type==='drums';
+  const base=12*(state.noteOct+1);
+  const opts=drums?DATA.drums.map((d,i)=>({v:i,label:d.name,black:false})):
+    Array.from({length:12},(_,i)=>({v:base+i,label:NOTE[i]+state.noteOct,black:[1,3,6,8,10].includes(i)}));
+  const cur=drums?state.drum:clamp(state.note,base,base+11);
+  if(!drums)state.note=cur;
+  el.innerHTML='<label>'+(drums?'鼓件':'音高')+'</label>'+
+    (drums?'':'<button class="pill" id="nOctDn" title="降八度">−</button><button class="pill" id="nOctUp" title="升八度">+</button>')+
+    '<div class="pill-row" id="pillRow"></div><label>力度</label><input type="range" id="velRange" style="width:64px;flex:0 0 64px" min="20" max="100" value="'+Math.round(state.vel*100)+'">'+
+    '<button class="mini-btn'+(state.chordMode?' gold':'')+'" id="chordBtn">和弦：'+(state.chordMode?'开':'关')+'</button>';
+  const pr=$('#pillRow');opts.forEach(o=>{const b=document.createElement('button');b.className='pill'+(o.black?' black':'')+(cur===o.v?' on':'');b.textContent=o.label;
+    b.onclick=()=>{if(drums)state.drum=o.v;else state.note=o.v;renderNoteBar();};pr.appendChild(b);});
+  if(!drums){
+    $('#nOctDn').onclick=()=>{state.noteOct=clamp(state.noteOct-1,1,6);state.note=12*(state.noteOct+1)+(state.note%12);renderNoteBar();};
+    $('#nOctUp').onclick=()=>{state.noteOct=clamp(state.noteOct+1,1,6);state.note=12*(state.noteOct+1)+(state.note%12);renderNoteBar();};
+  }
+  $('#chordBtn').onclick=()=>{state.chordMode=!state.chordMode;renderNoteBar();renderRollTools();toast(state.chordMode?'和弦叠加已开启 · 点同格不同音高叠成和弦':'和弦叠加已关闭');};
   $('#velRange').oninput=e=>{state.vel=+e.target.value/100;};}
 function renderTrackHeads(){const st=Math.floor(state.playhead)%16,bar=Math.floor(state.playhead/16);
   $$('.steps').forEach(g=>{g.classList.toggle('cur',state.playing&&bar===state.bar);$$('.cell',g).forEach((c,i)=>c.classList.toggle('play',i===st));});}
@@ -427,7 +448,11 @@ function renderTracks(){state.tracks.forEach(ensureSteps);const el=$('#trackList
       '<div class="tr-foot"><div class="vol-mini"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/></svg><input type="range" class="tvol" min="0" max="100" value="'+t.vol+'"></div>'+
       (t.type==='audio'?'<button class="mini-btn gold" data-a="smp" style="padding:4px 8px;font-size:10px">转采样</button>':'')+
       '<button class="mini-btn" data-a="roll" style="padding:4px 8px;font-size:10px">卷帘编辑</button></div>';
-    card.onclick=e=>{if(e.target.closest('button')||e.target.closest('.tvol'))return;state.selId=t.id;renderTracks();renderNoteBar();renderInstTarget();drawRoll();};
+    card.onclick=e=>{if(e.target.closest('button')||e.target.closest('.tvol'))return;
+      state.selId=t.id;
+      if(t.type!=='drums'&&(t.instId==='bass'||t.instId==='sub'))state.noteOct=1;
+      else if(t.type!=='drums'&&state.noteOct<2)state.noteOct=2;
+      renderTracks();renderNoteBar();renderInstTarget();drawRoll();};
     card.querySelector('[data-a="mute"]').onclick=()=>{t.mute=!t.mute;syncNodes();renderTracks();markDirty();};
     card.querySelector('[data-a="solo"]').onclick=()=>{t.solo=!t.solo;syncNodes();renderTracks();markDirty();};
     card.querySelector('[data-a="up"]').onclick=()=>{if(idx===0){toast('已在最上方');return;}const a=state.tracks[idx-1];state.tracks[idx-1]=t;state.tracks[idx]=a;renderAll();markDirty();};
@@ -440,7 +465,13 @@ function renderTracks(){state.tracks.forEach(ensureSteps);const el=$('#trackList
     $$('.cell',card).forEach(c=>c.onclick=()=>{
       const gi=base+(+c.dataset.i);state.selId=t.id;state.cursorStep=gi;pushUndo();
       const val=t.type==='drums'?state.drum:state.note,ev=t.steps[gi];
-      if(ev&&(Array.isArray(ev.n)?ev.n[0]:ev.n)===val)t.steps[gi]=null;else t.steps[gi]={n:val,v:state.vel,l:2};
+      if(state.chordMode&&ev&&t.type!=='drums'){
+        const ns=(Array.isArray(ev.n)?ev.n:[ev.n]).slice();
+        const at=ns.indexOf(val);
+        if(at>=0){ns.splice(at,1);if(ns.length)t.steps[gi]=Object.assign({},ev,{n:ns.length===1?ns[0]:ns});else t.steps[gi]=null;}
+        else{ns.push(val);ns.sort((a,b)=>a-b);t.steps[gi]=Object.assign({},ev,{n:ns});}
+      }else if(ev&&(Array.isArray(ev.n)?ev.n[0]:ev.n)===val)t.steps[gi]=null;
+      else t.steps[gi]={n:val,v:state.vel,l:2};
       buzz(10);ensureAudio();if(t.steps[gi])triggerStep(t,gi,ctx.currentTime+.01,graph);
       renderTracks();renderNoteBar();renderInstTarget();drawRoll();markDirty();});
     el.appendChild(card);});
@@ -513,18 +544,37 @@ function rollPointerDown(e){
     for(const n of ns){if(rollRowForPitch(L,n)===row){hit=ev;hitPitch=n;break;}}
     if(hit){const nx=L.keyW+rawStep*L.stepW+2,right=nx+Math.max(6,(hit.l||2)*L.stepW-4);
       resize=px>right-7&&px<right+4;
-      if(!resize&&ns.length>1){const idx=ns.indexOf(hitPitch);hit.n=ns.filter((_,i)=>i!==idx);if(hit.n.length===1)hit.n=hit.n[0];hit=null;}}
+      if(!resize&&ns.length>1){
+        pushUndo();
+        const rest=ns.filter((_,i)=>i!==ns.indexOf(hitPitch));
+        hit.n=rest.length===1?rest[0]:rest;
+        state.rollSel=null;rollDrag=null;
+        renderTracks();drawRoll();renderRollFoot();
+        return;
+      }}
   }
   pushUndo();
   if(!hit){
     const snap=Math.round(rawStep/state.rollSnap)*state.rollSnap,step=clamp(snap,0,15);
-    const pitch=t.type==='drums'?state.drum:clamp(m,36,84);
-    t.steps[base+step]={n:pitch,v:state.vel,l:state.rollLen};state.rollSel={step,pitch};
-    rollDrag={mode:'move',startStep:rawStep,startRow:row,origStep:step,origPitch:pitch,origLen:state.rollLen};
-    triggerStep(t,base+step,ctx.currentTime+.005,graph);
+    const pitch=t.type==='drums'?state.drum:clamp(m,24,96);
+    const ex=t.steps[base+step];
+    if(state.chordMode&&ex&&t.type!=='drums'){
+      const ns=(Array.isArray(ex.n)?ex.n:[ex.n]).slice();
+      ns.push(pitch);ns.sort((a,b)=>a-b);
+      t.steps[base+step]=Object.assign({},ex,{n:ns});
+      state.rollSel={step,pitch};rollDrag=null;
+      triggerStep(t,base+step,ctx.currentTime+.005,graph);
+    }else{
+      t.steps[base+step]={n:pitch,v:state.vel,l:state.rollLen};state.rollSel={step,pitch};
+      rollDrag={mode:'move',startStep:rawStep,startRow:row,origStep:step,origPitch:pitch,origLen:state.rollLen,
+        origNs:[pitch],origPitch0:pitch};
+      triggerStep(t,base+step,ctx.currentTime+.005,graph);
+    }
   }else{
+    const ns=Array.isArray(hit.n)?hit.n:[hit.n];
     state.rollSel={step:rawStep,pitch:hitPitch};
-    rollDrag={mode:resize?'resize':'move',startStep:rawStep,startRow:row,origStep:rawStep,origPitch:hitPitch,origLen:hit.l||2};
+    rollDrag={mode:resize?'resize':'move',startStep:rawStep,startRow:row,origStep:rawStep,origPitch:hitPitch,
+      origLen:hit.l||2,origNs:ns.slice(),origPitch0:hitPitch};
   }
   renderTracks();drawRoll();renderRollFoot();
 }
@@ -532,15 +582,24 @@ function rollPointerMove(e){
   if(!rollDrag)return;const L=rollLayout(),t=selTrack(),r=L.cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,base=state.bar*16;
   const dStep=Math.round((px-L.keyW)/L.stepW)-rollDrag.startStep,dRow=Math.floor((py-L.rulerH)/L.rowH)-rollDrag.startRow;
   const ev=t.steps[base+rollDrag.origStep];if(!ev)return;
+  const ns=Array.isArray(ev.n)?ev.n:[ev.n];
+  if(ns.join(',')!==rollDrag.origNs.join(','))return;
   if(rollDrag.mode==='resize'){
-    const ns=Array.isArray(ev.n)?ev.n:[ev.n];if(ns[0]!==rollDrag.origPitch)return;
     ev.l=clamp(Math.round((px-L.keyW)/L.stepW)-rollDrag.origStep,1,16-base-rollDrag.origStep);
   }else{
-    const ns=Array.isArray(ev.n)?ev.n:[ev.n];if(ns.length>1||ns[0]!==rollDrag.origPitch)return;
     const nStep=clamp(rollDrag.origStep+dStep,0,15);
-    const nPitch=t.type==='drums'?rollDrag.origPitch:clamp(rollPitchForRow(L,clamp(rollRowForPitch(L,rollDrag.origPitch)+dRow,0,L.rows-1)),36,84);
+    const nPitch=t.type==='drums'?rollDrag.origPitch0:
+      clamp(rollPitchForRow(L,clamp(rollRowForPitch(L,rollDrag.origPitch)+dRow,0,L.rows-1)),24,96);
     if(nStep!==rollDrag.origStep||nPitch!==rollDrag.origPitch){
-      delete t.steps[base+rollDrag.origStep];t.steps[base+nStep]={n:nPitch,v:ev.v,l:ev.l};
+      delete t.steps[base+rollDrag.origStep];
+      const dst=t.steps[base+nStep];
+      if(dst){ // 目标格已有音符：交换，不静默覆盖
+        t.steps[base+rollDrag.origStep]=dst;
+        const dns=Array.isArray(dst.n)?dst.n:[dst.n];
+        rollDrag.origNs=dns.slice();rollDrag.origPitch0=dns[0];
+      }
+      const deltaMidi=nPitch-rollDrag.origPitch;
+      t.steps[base+nStep]=Object.assign({},ev,{n:t.type==='drums'?nPitch:(ns.length>1?ns.map(p=>clamp(p+deltaMidi,24,96)):nPitch)});
       rollDrag.origStep=nStep;rollDrag.origPitch=nPitch;state.rollSel={step:nStep,pitch:nPitch};rollDrag.moved=true;
     }
   }
@@ -553,8 +612,10 @@ function renderRollTools(){
     '<button class="pill" id="rOctDn">八度 −</button><button class="pill" id="rOctUp">八度 +</button>'+
     '<button class="pill" id="rQuant">量化 1/'+(16/state.rollSnap)+'</button>'+
     '<button class="pill" id="rLen">时值 1/'+(16/state.rollLen)+'</button>'+
+    '<button class="pill'+(state.chordMode?' on':'')+'" id="rChord">和弦：'+(state.chordMode?'开':'关')+'</button>'+
     '<button class="pill" id="rCopy">复制小节</button><button class="pill" id="rClear">清空本小节</button>';
   $('#rUndo').onclick=undo;$('#rRedo').onclick=redo;
+  $('#rChord').onclick=()=>{state.chordMode=!state.chordMode;renderNoteBar();renderRollTools();toast(state.chordMode?'和弦叠加已开启':'和弦叠加已关闭');};
   $('#rOctDn').onclick=()=>{state.rollOct=clamp(state.rollOct-1,1,5);renderRollTools();drawRoll();};
   $('#rOctUp').onclick=()=>{state.rollOct=clamp(state.rollOct+1,1,5);renderRollTools();drawRoll();};
   $('#rQuant').onclick=()=>{state.rollSnap=state.rollSnap===1?2:(state.rollSnap===2?4:1);toast('吸附网格 1/'+(16/state.rollSnap));renderRollTools();};
@@ -680,13 +741,23 @@ function tlSplit(){
 function t_replaceClip(t,old,list){t.clips=t.clips.filter(x=>x!==old);t.clips.push(...list);t.clips.sort((a,b)=>a.startStep-b.startStep);}
 function tlCopyClip(){
   const s=findTlSel();if(!s){toast('先选中一个片段');return;}
-  pushUndo();
-  if(s.t.type==='audio'){const c=s.c.ref;
-    const nc={id:uid(),bufId:c.bufId,startStep:clamp(c.startStep+c.durSteps,0,totalSteps()-1),durSteps:c.durSteps,offSteps:c.offSteps||0,audioData:c.audioData};
-    s.t.clips.push(nc);state.tlSel={trackId:s.t.id,key:nc.id};}
-  else{const from=s.c.bar,to=(from+1)%state.bars;
+  if(s.t.type==='audio'){
+    const c=s.c.ref,right=c.startStep+c.durSteps,left=c.startStep-c.durSteps;
+    const overlaps=(a,d)=>s.t.clips.some(x=>x!==c&&a<x.startStep+x.durSteps&&a+d>x.startStep);
+    let at=right;
+    if(at+c.durSteps>totalSteps()){
+      at=left>=0&&!overlaps(left,c.durSteps)?left:-1;
+      if(at<0){toast('时间线空间不足，无法复制');return;}
+    }
+    pushUndo();
+    const nc={id:uid(),bufId:c.bufId,startStep:at,durSteps:c.durSteps,offSteps:c.offSteps||0,audioData:c.audioData};
+    s.t.clips.push(nc);state.tlSel={trackId:s.t.id,key:nc.id};
+  }else{
+    pushUndo();
+    const from=s.c.bar,to=(from+1)%state.bars;
     for(let i=0;i<16;i++)s.t.steps[to*16+i]=s.t.steps[from*16+i]?clone(s.t.steps[from*16+i]):null;
-    state.tlSel={trackId:s.t.id,key:s.t.id+':'+to};}
+    state.tlSel={trackId:s.t.id,key:s.t.id+':'+to};
+  }
   renderAll();markDirty();toast('已复制');
 }
 function tlDelete(){
@@ -699,7 +770,13 @@ function tlDelete(){
 function tlPointerDown(e){
   const L=tlLayout(),r=L.cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
   const hit=tlHit(L,px,py);
-  if(!hit){state.tlSel=null;renderTlTools();drawTimeline();return;}
+  if(!hit){
+    if(py<L.rulerH){ // 点标尺定位分割播放头
+      state.cursorStep=clamp(Math.round((px-L.laneL)/L.pxStep),0,totalSteps()-1);
+      toast('分割播放头 → 第 '+(state.cursorStep+1)+' 格');
+    }else state.tlSel=null;
+    renderTlTools();drawTimeline();return;
+  }
   state.tlSel={trackId:hit.t.id,key:hit.c.id};buzz(10);pushUndo();
   if(hit.t.type==='audio'&&hit.edge!=='M')tlDrag={mode:hit.edge==='L'?'trimL':'trimR',t:hit.t,c:hit.c,real:hit.c.ref,px0:px,
     origStart:hit.c.startStep,origDur:hit.c.durSteps,origOff:hit.c.offSteps||0};
@@ -952,11 +1029,11 @@ function settingsSheet(){
 function helpSheet(){
   openSheet('<div class="sheet-h"><b>怎么用 · 3 分钟上手</b><button class="icon-btn" id="shClose">×</button></div>'+
     [['播放与节拍','金色键播放；循环键控制 4 小节循环；节拍器键开节拍声；点 BPM 改速度/摇摆。'],
-     ['编排','每个轨道下面 16 个格子=1 小节 16 分音符。点格子写音符，点轨道名选中，M 静音 / S 独奏 / ↑ 上移 / × 删除。'],
-     ['钢琴卷帘','选中轨道进「卷帘」：点空格加音符，按住拖动改小节位置和音高，拖音符右缘改时值；下方力度条调强弱，顶部可撤销/量化/复制小节。'],
+     ['编排','每个轨道下面 16 个格子=1 小节 16 分音符。点格子写音符，点轨道名选中，M 静音 / S 独奏 / ↑ 上移 / × 删除；音高条用 −/+ 切八度（覆盖 C1–B6 全半音），开「和弦」可写多声部和弦。'],
+     ['钢琴卷帘','选中轨道进「卷帘」：点空格加音符，按住拖动改小节位置和音高（拖到有音符的格会自动交换），拖音符右缘改时值；开「和弦」后点同格不同音高叠加和弦；下方力度条调强弱，顶部可撤销/量化/复制小节。'],
      ['乐器与滑奏','15 种音色，键盘支持多指和弦和滑动连奏（按住不松手在琴键上滑）；开「演奏录入」后弹奏直接写进所选轨道。'],
      ['人声采样变调','录音轨录完后点「转采样」，App 自动截取最响片段并检测音高；到「乐器→采样→人声采样」弹键盘，每个键都是你的人声变调。'],
-     ['时间线剪辑','「时间线」页像视频剪辑软件：音频块拖动移动、拖边缘修剪、✂ 分割、复制、删除；乐句块拖到其他小节自动换位。'],
+     ['时间线剪辑','「时间线」页像视频剪辑软件：点顶部标尺定位分割播放头，音频块拖动移动、拖边缘修剪、✂ 分割、复制、删除；乐句块拖到其他小节自动换位。'],
      ['现场与智能鼓机','「现场」16 格可点亮循环实时叠加，下方乐段库给空格分配乐段，「固化到轨道」变成普通轨；智能鼓机按风格一键生成鼓轨。'],
      ['录音与效果器','「混音」页每轨有 7 个效果旋钮（EQ/压缩/失真/延迟/混响），FX 键旁通；红键录音写入时间线。'],
      ['导出与设置','菜单可新建模板、导出/导入工程文本、导出 WAV、改横竖屏。工程自动保存在本机。']]
@@ -984,7 +1061,7 @@ function menu(){
     '<button class="opt" id="mBpm"><svg viewBox="0 0 24 24">'+IC.bpm+'</svg><div>速度与摇摆<small>当前 '+state.bpm+' BPM · 摇摆 '+Math.round(state.swing*100)+'%</small></div></button>'+
     '<button class="opt" id="mRename"><svg viewBox="0 0 24 24">'+IC.save+'</svg><div>重命名工程<small>当前：'+esc(state.name)+'</small></div></button>'+
     '<button class="opt" id="mDemo"><svg viewBox="0 0 24 24">'+IC.new+'</svg><div>恢复演示曲 Midnight Neon<small>载入 5 轨示例工程</small></div></button>'+
-    '<div style="font-size:10px;color:var(--dim);text-align:center;margin-top:10px;line-height:1.6">KAGURA STUDIO v2.2 · 全离线 Web Audio<br>数据仅存本机，不联网、不上传</div>');
+    '<div style="font-size:10px;color:var(--dim);text-align:center;margin-top:10px;line-height:1.6">KAGURA STUDIO v2.3 · 全离线 Web Audio<br>数据仅存本机，不联网、不上传</div>');
   $('#shClose').onclick=closeSheet;$('#mSettings').onclick=settingsSheet;$('#mNew').onclick=templateSheet;
   $('#mExport').onclick=()=>{closeSheet();exportWav();};$('#mProj').onclick=projectSheet;$('#mAdd').onclick=addTrackSheet;
   $('#mBpm').onclick=bpmSheet;$('#mRename').onclick=renameSheet;
@@ -1099,7 +1176,7 @@ async function exportWav(){
   if(!window.OfflineAudioContext&&!window.webkitOfflineAudioContext){toast('当前环境不支持离线导出');return;}
   ensureAudio();state.tracks.forEach(ensureSteps);toast('正在渲染音频…');
   try{
-    stepDur=60/state.bpm/4;const sr=44100,loops=state.loop?2:1,dur=totalSteps()*stepDur*loops+1.5;
+    stepDur=60/state.bpm/4;const sr=44100,loops=state.loop?2:1,dur=totalSteps()*stepDur*loops+.35;
     const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext,off=new OAC(2,Math.ceil(sr*dur),sr),og=createGraph(off,true);
     syncNodes(og);
     for(let r=0;r<loops;r++)for(let s=0;s<totalSteps();s++){
@@ -1112,8 +1189,7 @@ async function exportWav(){
           else{const ns=Array.isArray(p[1])?p[1]:[p[1]],ins=instById(l.instId);
             ns.forEach(m=>isSampleInst(l.instId)?playSample(og.liveBus,l.instId,m,at,p[2]||.75,stepDur*2):playSynth(og.liveBus,m,at,p[2]||.75,stepDur*2,ins.preset||'pluck'));}
         }});});
-      if(state.metro&&s%4===0){const o=off.createOscillator(),g=off.createGain();o.type='sine';o.frequency.value=s%16===0?1320:880;
-        g.gain.setValueAtTime(.15,at);g.gain.exponentialRampToValueAtTime(.001,at+.045);o.connect(g);g.connect(og.master);o.start(at);o.stop(at+.05);}
+      // 节拍器只是演奏辅助，不写入导出成品
     }
     const wav=encodeWav(await off.startRendering()),b64=toBase64(wav),blob=new Blob([wav],{type:'audio/wav'}),url=URL.createObjectURL(blob);
     const a=document.createElement('a');a.href=url;a.download=(state.name||'KaguraStudio')+'.wav';document.body.appendChild(a);a.click();a.remove();
@@ -1134,7 +1210,7 @@ function updatePlayBtn(){const b=$('#playBtn');b.classList.toggle('playing',stat
   b.innerHTML=state.playing?'<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>':'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>';}
 function renderAll(){$('#projTitle').textContent=state.name;$('#bpmChip').textContent=state.bpm+' BPM';
   renderBars();renderNoteBar();renderTracks();renderInstTarget();renderInstUI();renderMix();renderLiveGrid();renderSmart();renderLoopCats();renderLoopList();
-  renderRollTools();renderRollFoot();drawRoll();updateTimeDisp(state.playhead);}
+  renderRollTools();renderRollFoot();drawRoll();renderTlTools();drawTimeline();updateTimeDisp(state.playhead);}
 function migrateV1(){try{const s=localStorage.getItem('kagura_project_v1');if(!s)return null;const p=JSON.parse(s);
   if(!p||!Array.isArray(p.tracks))return null;
   const map={epiano:'rhodes',pad:'pad',pluck:'pluck',bass:'bass',lead:'lead',bell:'bell'};
@@ -1174,7 +1250,7 @@ function boot(){
   $('#wStart').onclick=()=>$('#welcome').classList.remove('on');
   $('#wNew').onclick=()=>{$('#welcome').classList.remove('on');templateSheet();};
   renderAll();drawScope();
-  window.__KAGURA__={state,startPlay,stopPlay,exportWav,setView,menu,settingsSheet,helpSheet,templateSheet,applyOrientation,undo,redo,renderAll,renderInstUI,renderLiveGrid,renderLoopList,renderTlTools,drawTimeline,getGraph:()=>graph,getBuffers:()=>audioTrackBuffers,
+  window.__KAGURA__={state,startPlay,stopPlay,exportWav,setView,menu,settingsSheet,helpSheet,templateSheet,applyOrientation,undo,redo,renderAll,renderBars,renderNoteBar,renderTracks,renderRollTools,renderRollFoot,drawRoll,renderInstUI,renderMix,renderLiveGrid,renderLoopList,renderTlTools,drawTimeline,pushUndo,getGraph:()=>graph,getBuffers:()=>audioTrackBuffers,
     test:{makeSamplerFromAudio,tlSplit,tlDelete,tlCopyClip,ensureAudioClips}};
 }
 boot();

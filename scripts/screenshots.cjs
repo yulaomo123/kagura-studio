@@ -111,6 +111,18 @@ class CDP {
       K.setView('timeline');K.renderAll();K.drawTimeline();
     })()`);
     await c.shot('14-timeline.png');
+
+    // v2.3：全半音音高条 + 和弦模式
+    await c.eval(`(()=>{
+      const K=window.__KAGURA__,t=K.state.tracks.find(x=>x.instId==='rhodes');
+      K.state.selId=t.id;K.state.chordMode=true;K.state.rollOct=4;
+      const chords=[[57,60,64],[53,57,60],[48,52,55,59],[55,59,62,64]];
+      for(let b=0;b<4;b++)for(const st of [0,8])t.steps[b*16+st]={n:chords[b],v:.8,l:4};
+      K.renderAll();K.setView('tracks');
+    })()`);
+    await c.shot('15-chord.png');
+    await c.eval('window.__KAGURA__.setView("roll")');
+    await c.shot('16-chord-roll.png');
     console.log('done');
   } finally { if (ws) ws.close(); proc.kill('SIGKILL'); }
 })().catch(e => { console.error('failed:', e); process.exit(1); });
