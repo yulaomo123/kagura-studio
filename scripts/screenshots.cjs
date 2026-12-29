@@ -123,6 +123,18 @@ class CDP {
     await c.shot('15-chord.png');
     await c.eval('window.__KAGURA__.setView("roll")');
     await c.shot('16-chord-roll.png');
+
+    // v3.0：质检 + 自主打磨 + 制作过程录制
+    await c.eval(`(async()=>{
+      const K=window.__KAGURA__;K.setGuardian(false);K.studioLog.clear();
+      await K.analyzeProject(K.projectJSON(),'初稿');K.setView('studio');
+    })()`);
+    await c.shot('17-studio.png');
+    await c.eval(`(async()=>{
+      const K=window.__KAGURA__,r=await K.autoPolish({rounds:3,resetBaseline:true,startLabel:'初稿'});
+      K.setView('studio');K.updateStudioUI(r.report);
+    })()`);
+    await c.shot('18-polished.png');
     console.log('done');
   } finally { if (ws) ws.close(); proc.kill('SIGKILL'); }
 })().catch(e => { console.error('failed:', e); process.exit(1); });

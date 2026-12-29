@@ -13,7 +13,7 @@ const instById=id=>DATA.instruments.find(x=>x.id===id)||DATA.instruments[0];
 const SAMPLE_ENGINES=['piano','rhodes','guitar','electrics','bass','strings'];
 const isDrumInst=id=>instById(id).engine==='drums';
 const isSampleInst=id=>SAMPLE_ENGINES.includes(instById(id).engine);
-const fxDef=o=>Object.assign({eqLow:0,eqMid:0,eqHigh:0,comp:0,drive:0,delay:0,reverb:0,bypass:false},o||{});
+const fxDef=o=>Object.assign({eqLow:0,eqMid:0,eqHigh:0,comp:0,drive:0,delay:0,reverb:0,hpf:0,bypass:false},o||{});
 
 const state={
   name:DATA.demo.name,bpm:DATA.demo.bpm,bars:DATA.demo.bars,swing:0,masterVol:DATA.demo.masterVol,
@@ -21,9 +21,16 @@ const state={
   bar:0,note:60,drum:0,vel:.85,noteOct:2,chordMode:false,orientation:'auto',view:'tracks',inst:'piano',octave:3,sustain:false,writeMode:false,
   loopCat:'全部',smartStyle:'pop',smartDensity:70,slot:null,liveCells:new Array(16).fill(null),
   rollOct:3,rollLen:2,rollSnap:1,rollSel:null,rollPitchBase:48,
-  cursorStep:0,playhead:0,recording:false,recStartStep:0,lastVisStep:-1,lastBar:-1,dirty:false
+  cursorStep:0,playhead:0,recording:false,recStartStep:0,lastVisStep:-1,lastBar:-1,dirty:false,
+  arrangement:new Array(4).fill(1),sidechain:true,humanize:.3,width:1.08,polished:false,
+  masterEQ:{low:-3,mid:2,high:4},masterTrim:1
 };
 let graph=null,ctx=null,schedTimer=null,rafId=null,saveTimer=null,toastTimer=null,previewTimer=null;
+let RX=null,renderChain=Promise.resolve(); // 离线渲染独立上下文 + 串行锁，避免并发渲染互相覆盖 RX
+const S=()=>RX||state;
+let lastOfflineTrim=1;
+let rngState=20261229;
+const rnd=()=>{rngState=(Math.imul(rngState,1664525)+1013904223)>>>0;return rngState/4294967296;};
 let stepDur=60/state.bpm/4,audioTrackBuffers={},sampleCache={};
 const undoStack=[],redoStack=[];
 let vuBars=null,scopeCanvas=null,freqData=null,liveBars=null,frameCount=0;
@@ -31,13 +38,15 @@ const buzz=ms=>{try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}};
 
 /* ==================== Utils ==================== */
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),1900);}
-function totalSteps(){return state.bars*16;}
+function totalSteps(){return S().bars*16;}
 function selTrack(){return state.tracks.find(t=>t.id===state.selId)||state.tracks[0];}
-function anySolo(){return state.tracks.some(t=>t.solo);}
-function isAudible(t){return !t.mute&&(!anySolo()||t.solo);}
+function anySolo(tracks){return (tracks||S().tracks).some(t=>t.solo);}
+function isAudible(t,tracks){return !t.mute&&(!anySolo(tracks||S().tracks)||t.solo);}
 function ensureSteps(t){if(!Array.isArray(t.steps)||t.steps.length!==totalSteps()){const n=new Array(totalSteps()).fill(null);if(Array.isArray(t.steps))for(let i=0;i<Math.min(n.length,t.steps.length);i++)n[i]=t.steps[i];t.steps=n;}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function projectJSON(){return {name:state.name,bpm:state.bpm,bars:state.bars,swing:state.swing,masterVol:state.masterVol,tracks:state.tracks,liveCells:state.liveCells};}
+function projectJSON(){return {name:state.name,bpm:state.bpm,bars:state.bars,swing:state.swing,masterVol:state.masterVol,
+  tracks:state.tracks,liveCells:state.liveCells,arrangement:state.arrangement,sidechain:state.sidechain,
+  humanize:state.humanize,width:state.width,polished:state.polished,masterEQ:state.masterEQ,masterTrim:state.masterTrim};}
 function markDirty(){state.dirty=true;$('#saveState').textContent='未保存';clearTimeout(saveTimer);saveTimer=setTimeout(save,700);}
 function save(){try{localStorage.setItem('kagura_project_v2',JSON.stringify(projectJSON()));state.dirty=false;$('#saveState').textContent='已自动保存';}catch(e){$('#saveState').textContent='存储已满';}}
 function pushUndo(){undoStack.push(JSON.stringify({tracks:state.tracks,liveCells:state.liveCells}));if(undoStack.length>30)undoStack.shift();redoStack.length=0;}
@@ -47,48 +56,96 @@ function makeTrack(instId,name){const ins=instById(instId);return {id:uid(),name
   instId,color:ins.color,vol:78,pan:0,mute:false,solo:false,fx:fxDef({reverb:ins.engine==='drums'?4:16}),steps:new Array(totalSteps()).fill(null)};}
 
 /* ==================== Audio Graph ==================== */
-function makeNoise(ac,sec){const len=Math.floor(ac.sampleRate*sec),b=ac.createBuffer(1,len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;return b;}
+function makeNoise(ac,sec){const len=Math.floor(ac.sampleRate*sec),b=ac.createBuffer(1,len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=rnd()*2-1;return b;}
 function makeIR(ac,sec,decay){const len=Math.floor(ac.sampleRate*sec),b=ac.createBuffer(2,len,ac.sampleRate);
-  for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++){const t=i/len;d[i]=(Math.random()*2-1)*Math.pow(1-t,decay);}}return b;}
+  for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++){const t=i/len;d[i]=(rnd()*2-1)*Math.pow(1-t,decay);}}return b;}
 function driveCurve(amount){const n=1024,c=new Float32Array(n),k=1+amount/100*18;for(let i=0;i<n;i++){const x=i*2/n-1;c[i]=Math.tanh(x*k)/Math.tanh(k);}return c;}
+function makeWidth(ac,W){
+  const split=ac.createChannelSplitter(2),merge=ac.createChannelMerger(2);
+  const gLL=ac.createGain(),gLR=ac.createGain(),gRL=ac.createGain(),gRR=ac.createGain();
+  const setW=w=>{const a=(1+w)/2,b=(1-w)/2;gLL.gain.value=a;gRR.gain.value=a;gLR.gain.value=b;gRL.gain.value=b;};
+  setW(W);
+  split.connect(gLL,0,0);gLL.connect(merge,0,0);split.connect(gLR,1,0);gLR.connect(merge,0,0);
+  split.connect(gRL,0,0);gRL.connect(merge,0,1);split.connect(gRR,1,0);gRR.connect(merge,0,1);
+  return {input:split,output:merge,setW};
+}
+function trackGroup(t){
+  if(t.type==='drums')return 'drums';
+  if(t.type==='audio'||t.type==='sampler')return 'lead';
+  const id=t.instId||'';
+  if(id==='bass'||id==='sub')return 'bass';
+  if(id==='piano'||id==='rhodes'||id==='organ'||id==='strings'||id==='pad')return 'harmony';
+  return 'lead';
+}
+function mixTrim(P){
+  const all=P.tracks||[],tracks=all.filter(t=>!t.mute&&(!anySolo(all)||t.solo));
+  let e=0;
+  tracks.forEach(t=>{
+    const n=(t.steps||[]).filter(Boolean).length+(t.clips?t.clips.length*8:0);
+    e+=(t.vol/100)*Math.sqrt(Math.max(4,n)/24);
+  });
+  return clamp(Math.pow(Math.max(.4,e)/3.0,-.8),.32,1.25);
+}
 function createGraph(ac,offline){
-  const master=ac.createGain();master.gain.value=state.masterVol/100*0.82;
-  const meqL=ac.createBiquadFilter();meqL.type='lowshelf';meqL.frequency.value=120;
-  const meqM=ac.createBiquadFilter();meqM.type='peaking';meqM.frequency.value=1100;meqM.Q.value=.8;
-  const meqH=ac.createBiquadFilter();meqH.type='highshelf';meqH.frequency.value=6000;
-  const comp=ac.createDynamicsCompressor();comp.threshold.value=0;comp.ratio.value=1.4;comp.attack.value=.005;comp.release.value=.16;
-  const limiter=ac.createDynamicsCompressor();limiter.threshold.value=-3;limiter.ratio.value=20;limiter.attack.value=.0005;limiter.release.value=.1;
+  const P=S(),master=ac.createGain();master.gain.value=P.masterVol/100*0.82*(P.masterTrim||mixTrim(P));
+  const dc=ac.createBiquadFilter();dc.type='highpass';dc.frequency.value=22;
+  const meq=Object.assign({low:-3,mid:2,high:4},P.masterEQ||{});
+  const meqL=ac.createBiquadFilter();meqL.type='lowshelf';meqL.frequency.value=95;meqL.gain.value=meq.low;
+  const meqM=ac.createBiquadFilter();meqM.type='peaking';meqM.frequency.value=2200;meqM.Q.value=.9;meqM.gain.value=meq.mid;
+  const meqH=ac.createBiquadFilter();meqH.type='highshelf';meqH.frequency.value=6500;meqH.gain.value=meq.high;
+  const width=makeWidth(ac,P.width||1.08);
+  const comp=ac.createDynamicsCompressor();comp.threshold.value=-9;comp.ratio.value=1.9;comp.attack.value=.01;comp.release.value=.2;
+  const makeup=ac.createGain();makeup.gain.value=1.5; // 轻胶水压缩 + 固定补偿，配合 mixTrim 保持编曲动态
+  const limiter=ac.createDynamicsCompressor();limiter.threshold.value=-1.8;limiter.ratio.value=18;limiter.attack.value=.0004;limiter.release.value=.08;
   const soft=ac.createWaveShaper(),sc=new Float32Array(2048);
-  for(let i=0;i<2048;i++){const x=i*2/2047-1;sc[i]=Math.tanh(x*1.15)/Math.tanh(1.15)*.92;}soft.curve=sc;
+  for(let i=0;i<2048;i++){const x=i*2/2047-1;sc[i]=Math.tanh(x*1.25)/Math.tanh(1.25)*.91;}soft.curve=sc;
   const analyser=ac.createAnalyser();analyser.fftSize=512;analyser.smoothingTimeConstant=.78;
-  master.connect(meqL);meqL.connect(meqM);meqM.connect(meqH);meqH.connect(comp);comp.connect(limiter);limiter.connect(soft);soft.connect(analyser);
+  master.connect(dc);dc.connect(meqL);meqL.connect(meqM);meqM.connect(width.input);
+  width.output.connect(meqH);meqH.connect(comp);comp.connect(makeup);makeup.connect(limiter);limiter.connect(soft);soft.connect(analyser);
   if(!offline)analyser.connect(ac.destination);else soft.connect(ac.destination);
-  const conv=ac.createConvolver();conv.buffer=makeIR(ac,1.9,2.6);const revRet=ac.createGain();revRet.gain.value=.48;conv.connect(revRet);revRet.connect(master);
-  const delay=ac.createDelay(1.5);delay.delayTime.value=clamp((60/state.bpm)*.75,.08,1.2);
-  const fb=ac.createGain();fb.gain.value=.26;const delRet=ac.createGain();delRet.gain.value=.34;
-  delay.connect(fb);fb.connect(delay);delay.connect(delRet);delRet.connect(master);
-  const liveBus=ac.createGain();liveBus.gain.value=.8;liveBus.connect(master);
-  return {ac,offline:!!offline,master,meqL,meqM,meqH,comp,analyser,conv,delay,liveBus,noise:makeNoise(ac,2),nodes:{}};
+  // 分组总线：鼓 / 贝斯 / 和声 / 旋律，各自轻度胶水压缩
+  const buses={};
+  [['drums',-.14,1.8],['bass',-16,2.2],['harmony',-18,1.5],['lead',-16,1.7]].forEach(([k,th,r])=>{
+    const inp=ac.createGain(),c=ac.createDynamicsCompressor();
+    c.threshold.value=th;c.ratio.value=r;c.attack.value=.008;c.release.value=.15;
+    inp.connect(c);c.connect(master);buses[k]={input:inp,comp:c};
+  });
+  // 混响/延迟发送先做频段清理，避免低频堆积与高频毛刺
+  const revHP=ac.createBiquadFilter();revHP.type='highpass';revHP.frequency.value=200;
+  const revLP=ac.createBiquadFilter();revLP.type='lowpass';revLP.frequency.value=6800;
+  const conv=ac.createConvolver();conv.buffer=makeIR(ac,2.1,2.9);
+  const revRet=ac.createGain();revRet.gain.value=.5;
+  revHP.connect(revLP);revLP.connect(conv);conv.connect(revRet);revRet.connect(master);
+  const delHP=ac.createBiquadFilter();delHP.type='highpass';delHP.frequency.value=260;
+  const delay=ac.createDelay(1.5);delay.delayTime.value=clamp((60/P.bpm)*.75,.08,1.2);
+  const fb=ac.createGain();fb.gain.value=.24;const delRet=ac.createGain();delRet.gain.value=.36;
+  delHP.connect(delay);delay.connect(fb);fb.connect(delay);delay.connect(delRet);delRet.connect(master);
+  const liveBus=ac.createGain();liveBus.gain.value=.8;liveBus.connect(buses.harmony.input);
+  return {ac,offline:!!offline,tracks:P.tracks,master,dc,meqL,meqM,meqH,width,comp,limiter,soft,analyser,conv,delay,buses,revHP,delHP,liveBus,noise:makeNoise(ac,2),nodes:{}};
 }
 function nodeFor(t,gr){
   const G=gr||graph;if(!G)return null;
   if(!G.nodes[t.id]){
-    const ac=G.ac,fx=t.fx||fxDef();
+    const ac=G.ac;
     const drive=ac.createWaveShaper();drive.oversample='2x';
+    const hpf=ac.createBiquadFilter();hpf.type='highpass';hpf.frequency.value=0;
     const eqL=ac.createBiquadFilter();eqL.type='lowshelf';eqL.frequency.value=120;
     const eqM=ac.createBiquadFilter();eqM.type='peaking';eqM.frequency.value=1100;eqM.Q.value=.9;
     const eqH=ac.createBiquadFilter();eqH.type='highshelf';eqH.frequency.value=6000;
     const comp=ac.createDynamicsCompressor();comp.attack.value=.006;comp.release.value=.14;comp.threshold.value=-18;comp.ratio.value=1.5;
     const pan=ac.createStereoPanner?ac.createStereoPanner():null;
     const g=ac.createGain(),rev=ac.createGain(),del=ac.createGain();
-    drive.connect(eqL);eqL.connect(eqM);eqM.connect(eqH);eqH.connect(comp);
+    drive.connect(hpf);hpf.connect(eqL);eqL.connect(eqM);eqM.connect(eqH);eqH.connect(comp);
     if(pan){comp.connect(pan);pan.connect(g);}else comp.connect(g);
-    g.connect(G.master);g.connect(rev);rev.connect(G.conv);g.connect(del);del.connect(G.delay);
-    G.nodes[t.id]={drive,eqL,eqM,eqH,comp,pan,g,rev,del,lastDrive:-1};
+    const bus=(G.buses&&G.buses[trackGroup(t)])||{input:G.master};
+    g.connect(bus.input);g.connect(rev);rev.connect(G.revHP);g.connect(del);del.connect(G.delHP);
+    G.nodes[t.id]={drive,hpf,eqL,eqM,eqH,comp,pan,g,rev,del,lastDrive:-1};
   }
   const n=G.nodes[t.id],now=G.ac.currentTime,fx=fxDef(t.fx),active=!fx.bypass;
   const set=(p,v,tc)=>G.offline?p.setValueAtTime(v,now):p.setTargetAtTime(v,now,tc);
-  set(n.g.gain,isAudible(t)?t.vol/100:0,.015);
+  set(n.g.gain,isAudible(t,G.tracks)?t.vol/100:0,.015);
+  const baseHPF={drums:28,bass:32,harmony:110,lead:95}[trackGroup(t)]||0;
+  set(n.hpf.frequency,active?clamp(Math.max(baseHPF,fx.hpf||0),0,300):0,.02);
   if(n.pan)set(n.pan.pan,(t.pan||0)/100,.02);
   if(fx.drive!==n.lastDrive){n.drive.curve=fx.drive>0?driveCurve(fx.drive):null;n.lastDrive=fx.drive;}
   set(n.eqL.gain,active?fx.eqLow*.12:0,.02);
@@ -100,7 +157,7 @@ function nodeFor(t,gr){
   set(n.del.gain,active?fx.delay/100:0,.02);
   return n;
 }
-function syncNodes(gr){state.tracks.forEach(t=>nodeFor(t,gr));}
+function syncNodes(gr){const G=gr||graph;((G&&G.tracks)||state.tracks).forEach(t=>nodeFor(t,G));}
 function rebuildNodes(){if(graph)Object.keys(graph.nodes).forEach(k=>delete graph.nodes[k]);syncNodes();}
 function ensureAudio(){
   if(ctx){if(ctx.state==='suspended')ctx.resume();return true;}
@@ -113,43 +170,64 @@ function makeSample(ac,instId,midi,velLayer){
   const key=instId+'_'+midi+'_'+velLayer;
   if(sampleCache[key])return sampleCache[key];
   const sr=22050,f=midiHz(midi),dur={piano:2.7,rhodes:2.4,guitar:2.1,electrics:2.2,bass:1.9,strings:2.8}[instId]||2.2;
-  const len=Math.floor(sr*dur),buf=ac.createBuffer(1,len,sr),d=buf.getChannelData(0);
-  const amp=(.8+velLayer*.25)*(instId==='rhodes'?.28:(instId==='piano'?.55:1));
+  const len=Math.floor(sr*dur),buf=ac.createBuffer(2,len,sr),dL=buf.getChannelData(0),dR=buf.getChannelData(1);
+  const amp=(.8+velLayer*.25)*(instId==='rhodes'?.64:(instId==='piano'?.95:(instId==='bass'?.72:1.25)));
   if(instId==='piano'){
     const B=.00016*(1+(midi-60)/45),tau=2.1*Math.exp(-(midi-48)/26);
-    for(let k=1;k<=9;k++){
+    for(let k=1;k<=14;k++){
       const fk=f*k*Math.sqrt(1+B*k*k);if(fk>sr*.46)break;
-      const w=2*Math.PI*fk/sr,pk=Math.pow(k,-1.38)*(k%2?.9:1),dec=tau/(1+.28*k);
-      let ph=Math.random()*.1;
-      for(let i=0;i<len;i++){d[i]+=amp*pk*Math.sin(ph)*Math.exp(-i/sr/dec);ph+=w;}
+      const wL=2*Math.PI*fk*(1-.00026)/sr,wR=2*Math.PI*fk*(1+.00026)/sr;
+      const pk=Math.pow(k,-1.22)*(k%2?.9:1),dec=tau/(1+.24*k);
+      let phL=rnd()*.1,phR=phL+.09+k*.015;
+      for(let i=0;i<len;i++){
+        const t=i/sr,env=Math.exp(-t/dec)*.78+Math.exp(-t/(dec*3.1))*.22;
+        dL[i]+=amp*pk*Math.sin(phL)*env;dR[i]+=amp*pk*Math.sin(phR)*env;
+        phL+=wL;phR+=wR;
+      }
     }
-    const hn=Math.floor(sr*.009);for(let i=0;i<hn;i++)d[i]+=(Math.random()*2-1)*amp*.12*(1-i/hn);
+    // 音板共鸣与琴槌瞬态
+    const bodyF=180+(midi-48)*2.4,hn=Math.floor(sr*.009);
+    for(let i=0;i<len;i++){const t=i/sr,be=Math.exp(-t/.09)*amp*.045;
+      const b=Math.sin(2*Math.PI*bodyF*t);dL[i]+=b*be;dR[i]+=b*be*.92;}
+    for(let i=0;i<hn;i++){const n=(rnd()*2-1)*amp*.12*(1-i/hn);dL[i]+=n;dR[i]+=n*.86;}
   }else if(instId==='rhodes'){
-    const tau=1.9*Math.exp(-(midi-48)/36);
+    const tau=1.9*Math.exp(-(midi-48)/36),w=2*Math.PI*f/sr;
     for(let i=0;i<len;i++){const t=i/sr;
-      const body=Math.sin(2*Math.PI*f*t)*Math.exp(-t/tau);
-      const tine=Math.sin(2*Math.PI*f*4*t)*Math.exp(-t/.085)*.22;
-      const bell=Math.sin(2*Math.PI*f*2.003*t)*Math.exp(-t/.5)*.12;
-      d[i]=amp*(body+tine+bell)*(1+.06*Math.sin(2*Math.PI*4.8*t));
+      const body=Math.sin(w*t)*Math.exp(-t/tau);
+      const tine=Math.sin(w*4*t)*Math.exp(-t/.085)*.22;
+      const bell=Math.sin(w*2.003*t)*Math.exp(-t/.5)*.12;
+      const trem=1+.07*Math.sin(2*Math.PI*4.6*t);
+      const a=amp*(body+tine+bell)*trem;
+      dL[i]=a*(1+.05*Math.sin(2*Math.PI*.35*t));
+      dR[i]=a*(1-.05*Math.sin(2*Math.PI*.35*t));
     }
   }else if(instId==='guitar'||instId==='electrics'||instId==='bass'){
-    const L=Math.max(8,Math.round(sr/f)),ring=new Float32Array(L);
-    const bright=instId==='bass'?.35:(instId==='electrics'?.75:.62);
-    let lp=0;for(let i=0;i<L;i++){const n=(Math.random()*2-1);lp=lp*(1-bright)+n*bright;ring[i]=lp;}
+    const L=Math.max(8,Math.round(sr/f));
+    const bright=instId==='bass'?.38:(instId==='electrics'?.86:.74);
     const damp=instId==='bass'?.9968:(instId==='electrics'?.9986:.9974);
-    for(let i=0;i<len;i++){const j=i%L,prev=ring[(j+1)%L];const v=(ring[j]+prev)*.5*damp;ring[j]=v;d[i]=v*amp;}
-    if(instId==='bass'){for(let i=0;i<len;i++)d[i]=d[i]*.65+Math.sin(2*Math.PI*f*i/sr)*Math.exp(-i/sr/1.1)*amp*.35;}
+    const rings=[new Float32Array(L),new Float32Array(L)];
+    rings.forEach(r=>{let lp=0;for(let i=0;i<L;i++){const n=(rnd()*2-1);lp=lp*(1-bright)+n*bright;r[i]=lp;}});
+    for(let i=0;i<len;i++)for(let c=0;c<2;c++){
+      const r=rings[c],j=i%L,prev=r[(j+1)%L],v=(r[j]+prev)*.5*damp;r[j]=v;
+      (c?dR:dL)[i]=v*amp;
+    }
+    // 琴体共振峰，让拨弦有木头/箱体感而不是纯噪声
+    const bf=instId==='bass'?98:210,pb=2*Math.PI*bf/sr;
+    for(let i=0;i<len;i++){const t=i/sr,be=Math.exp(-t/.18)*amp*.09*Math.sin(pb*i);dL[i]+=be;dR[i]+=be;}
+    if(instId==='bass'){for(let i=0;i<len;i++){
+      const sb=Math.sin(2*Math.PI*f*i/sr)*Math.exp(-i/sr/1.1)*amp*.38;dL[i]=dL[i]*.62+sb;dR[i]=dR[i]*.62+sb;}}
   }else if(instId==='strings'){
-    const det=[-.006,0,.006],atk=Math.min(.16,dur*.2);
-    for(let v=0;v<3;v++){const fv=f*(1+det[v]);let ph=Math.random()*6.28;
+    const det=[-.006,0,.006,0.009],pan=[-.7,.25,.7,-.25],atk=Math.min(.18,dur*.2);
+    for(let v=0;v<4;v++){const fv=f*(1+det[v]);let ph=rnd()*6.28;
       for(let i=0;i<len;i++){const t=i/sr,env=Math.min(1,t/atk)*Math.exp(-Math.max(0,t-atk)/2.2);
-        const vib=1+.004*Math.sin(2*Math.PI*5.2*t+v);
+        const vib=1+.004*Math.sin(2*Math.PI*5.1*t+v);
         let s=0;for(let k=1;k<=7;k++)s+=Math.sin(ph*k)/k;ph+=2*Math.PI*fv*vib/sr;
-        d[i]+=amp*s*.14*env;
+        const val=amp*s*.16*env;
+        dL[i]+=val*(1-pan[v]*.5);dR[i]+=val*(1+pan[v]*.5);
       }
     }
   }
-  const keys=Object.keys(sampleCache);if(keys.length>140)delete sampleCache[keys[0]];
+  const keys=Object.keys(sampleCache);if(keys.length>100)delete sampleCache[keys[0]];
   sampleCache[key]=buf;return buf;
 }
 function playSample(g,instId,midi,time,vel,dur){
@@ -173,9 +251,10 @@ function playSynth(g,midi,time,vel,dur,preset){
     bell:{a:.002,d:1.3,s:.03,r:.5,f1:7000,f2:2200,w1:'sine',w2:'sine',h:2.76,hg:.26,det:0},
     organ:{a:.008,d:.2,s:.85,r:.12,f1:4200,f2:3200,w1:'sine',w2:'sine',h:2,hg:.35,det:0}}[preset]||{a:.005,d:.5,s:.3,r:.3,f1:3000,f2:900,w1:'sine',w2:'triangle',h:2,hg:.15,det:4};
   const hold=Math.max(.08,dur),aEnd=time+Math.min(P.a,hold*.3),dEnd=aEnd+Math.max(.02,hold*.45),sEnd=Math.max(dEnd+.01,time+hold);
-  out.gain.setValueAtTime(.0001,time);out.gain.linearRampToValueAtTime(vel*.95,aEnd);
-  out.gain.exponentialRampToValueAtTime(Math.max(.0002,vel*.95*P.s),dEnd);
-  out.gain.setValueAtTime(Math.max(.0002,vel*.95*P.s),sEnd);
+  const pk=vel*1.18;
+  out.gain.setValueAtTime(.0001,time);out.gain.linearRampToValueAtTime(pk,aEnd);
+  out.gain.exponentialRampToValueAtTime(Math.max(.0002,pk*P.s),dEnd);
+  out.gain.setValueAtTime(Math.max(.0002,pk*P.s),sEnd);
   out.gain.exponentialRampToValueAtTime(.0001,sEnd+P.r);
   flt.frequency.setValueAtTime(P.f1,time);flt.frequency.exponentialRampToValueAtTime(Math.max(120,P.f2),time+Math.max(.08,P.d));
   const oscs=[];
@@ -189,26 +268,41 @@ function playSynth(g,midi,time,vel,dur,preset){
 function playDrum(g,idx,time,vel,noise,kit){
   const ac=g.context,out=ac.createGain();out.gain.setValueAtTime(clamp(vel,0.05,1)*1.25,time);out.connect(g);
   const acoustic=kit==='drumAcoustic',nSrc=()=>{const s=ac.createBufferSource();s.buffer=noise;return s;};
-  if(idx===0){ // 底鼓
-    const o=ac.createOscillator(),eg=ac.createGain();o.type='sine';
-    o.frequency.setValueAtTime(acoustic?135:165,time);o.frequency.exponentialRampToValueAtTime(acoustic?48:42,time+.11);
-    eg.gain.setValueAtTime(1,time);eg.gain.exponentialRampToValueAtTime(.001,time+(acoustic?.3:.42));
-    o.connect(eg);eg.connect(out);o.start(time);o.stop(time+.45);
-    const c=ac.createOscillator(),cg=ac.createGain();c.type='triangle';c.frequency.setValueAtTime(900,time);c.frequency.exponentialRampToValueAtTime(90,time+.02);
-    cg.gain.setValueAtTime(.2,time);cg.gain.exponentialRampToValueAtTime(.001,time+.03);c.connect(cg);cg.connect(out);c.start(time);c.stop(time+.04);
-  }else if(idx===1){ // 军鼓
-    const s=nSrc(),hp=ac.createBiquadFilter(),ng=ac.createGain();hp.type='highpass';hp.frequency.value=acoustic?1900:1300;
-    ng.gain.setValueAtTime(.8,time);ng.gain.exponentialRampToValueAtTime(.001,time+.19);
-    s.connect(hp);hp.connect(ng);ng.connect(out);s.start(time);s.stop(time+.21);
-    const o=ac.createOscillator(),og=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(210,time);o.frequency.exponentialRampToValueAtTime(125,time+.08);
-    og.gain.setValueAtTime(.55,time);og.gain.exponentialRampToValueAtTime(.001,time+.12);o.connect(og);og.connect(out);o.start(time);o.stop(time+.14);
-  }else if(idx===2||idx===3){ // 闭镲 / 开镲
-    const open=idx===3,s=nSrc(),hp=ac.createBiquadFilter(),eg=ac.createGain();hp.type='highpass';hp.frequency.value=open?6400:8300;
-    eg.gain.setValueAtTime(open?.55:.4,time);eg.gain.exponentialRampToValueAtTime(.001,time+(open?.34:.055));
-    s.connect(hp);hp.connect(eg);eg.connect(out);s.start(time);s.stop(time+(open?.36:.07));
+  if(idx===0){ // 底鼓：pitch envelope + click + 轻饱和
+    const o=ac.createOscillator(),eg=ac.createGain(),sat=ac.createWaveShaper();o.type='sine';
+    sat.curve=ac.__kickCurve||(ac.__kickCurve=driveCurve(26));
+    o.frequency.setValueAtTime(acoustic?148:182,time);o.frequency.exponentialRampToValueAtTime(acoustic?49:44,time+.085);
+    o.frequency.exponentialRampToValueAtTime(acoustic?44:39,time+.32);
+    eg.gain.setValueAtTime(.86,time);eg.gain.exponentialRampToValueAtTime(.001,time+(acoustic?.24:.32));
+    o.connect(sat);sat.connect(eg);eg.connect(out);o.start(time);o.stop(time+.35);
+    const c=ac.createOscillator(),cg=ac.createGain();c.type='triangle';c.frequency.setValueAtTime(1050,time);c.frequency.exponentialRampToValueAtTime(90,time+.018);
+    cg.gain.setValueAtTime(.28,time);cg.gain.exponentialRampToValueAtTime(.001,time+.028);c.connect(cg);cg.connect(out);c.start(time);c.stop(time+.035);
+    const b=ac.createOscillator(),bg=ac.createGain();b.type='sine';b.frequency.setValueAtTime(110,time);b.frequency.exponentialRampToValueAtTime(64,time+.07);
+    bg.gain.setValueAtTime(.22,time);bg.gain.exponentialRampToValueAtTime(.001,time+.13);b.connect(bg);bg.connect(out);b.start(time);b.stop(time+.15);
+  }else if(idx===1){ // 军鼓：噪声双层 + 鼓腔
+    const s=nSrc(),hp=ac.createBiquadFilter(),bp=ac.createBiquadFilter(),ng=ac.createGain(),bg=ac.createGain();
+    hp.type='highpass';hp.frequency.value=acoustic?1800:1400;bp.type='bandpass';bp.frequency.value=3400;bp.Q.value=.7;
+    ng.gain.setValueAtTime(.88,time);ng.gain.exponentialRampToValueAtTime(.001,time+(acoustic?.17:.21));
+    bg.gain.setValueAtTime(.36,time);bg.gain.exponentialRampToValueAtTime(.001,time+.09);
+    s.connect(hp);hp.connect(ng);ng.connect(out);s.connect(bp);bp.connect(bg);bg.connect(out);
+    s.start(time,(time*5.3)%1.4);s.stop(time+.22);
+    const o=ac.createOscillator(),og=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(225,time);o.frequency.exponentialRampToValueAtTime(132,time+.075);
+    og.gain.setValueAtTime(.52,time);og.gain.exponentialRampToValueAtTime(.001,time+.12);o.connect(og);og.connect(out);o.start(time);o.stop(time+.14);
+  }else if(idx===2||idx===3){ // 闭镲 / 开镲：金属多振荡器 + 噪声层
+    const open=idx===3,dec=open?.36:.052,metal=ac.createGain(),hp=ac.createBiquadFilter(),eg=ac.createGain();
+    hp.type='highpass';hp.frequency.value=open?4200:4800;
+    metal.gain.value=open?.5:.44;eg.gain.setValueAtTime(open?.72:.58,time);eg.gain.exponentialRampToValueAtTime(.001,time+dec);
+    [205.3,304.4,369.6,522.7,540,800].forEach((f,i)=>{const o=ac.createOscillator();o.type='square';o.frequency.value=f*10.2;
+      const g=ac.createGain();g.gain.value=.16/(1+i*.18);o.connect(g);g.connect(metal);o.start(time);o.stop(time+dec+.02);});
+    const s=nSrc(),ng=ac.createGain(),s2=nSrc(),air=ac.createBiquadFilter(),ag=ac.createGain();
+    ng.gain.value=.7;air.type='highpass';air.frequency.value=8200;
+    ag.gain.setValueAtTime(open?.82:.62,time);ag.gain.exponentialRampToValueAtTime(.001,time+dec*.85);
+    metal.connect(hp);s.connect(ng);ng.connect(hp);hp.connect(eg);eg.connect(out);
+    s2.connect(air);air.connect(ag);ag.connect(out);
+    const off=(time*3.7)%1.5;s.start(time,off);s.stop(time+dec+.02);s2.start(time,off+.25);s2.stop(time+dec+.02);
   }else if(idx===4){ // 拍手
     [0,.012,.025].forEach((d,k)=>{const s=nSrc(),bp=ac.createBiquadFilter(),eg=ac.createGain();bp.type='bandpass';bp.frequency.value=1550;bp.Q.value=1.2;
-      eg.gain.setValueAtTime(.5-k*.08,time+d);eg.gain.exponentialRampToValueAtTime(.001,time+d+.035);s.connect(bp);bp.connect(eg);eg.connect(out);s.start(time+d);s.stop(time+d+.04);});
+      eg.gain.setValueAtTime(.68-k*.1,time+d);eg.gain.exponentialRampToValueAtTime(.001,time+d+.04);s.connect(bp);bp.connect(eg);eg.connect(out);s.start(time+d,((time+d)*4.1)%1.3);s.stop(time+d+.04);});
   }else if(idx>=5&&idx<=7){ // 低/中/高通鼓
     const base=[180,145,115][idx-5],o=ac.createOscillator(),eg=ac.createGain();o.type='sine';
     o.frequency.setValueAtTime(base,time);o.frequency.exponentialRampToValueAtTime(base*.48,time+.22);
@@ -235,8 +329,12 @@ function triggerEv(dest,t,ev,time,dur,noise){
   const notes=Array.isArray(ev.n)?ev.n:[ev.n],vel=ev.v||.8,ins=instById(t.instId);
   if(t.type==='sampler'){notes.forEach(m=>playSampler(dest,t,m,time,vel,dur));return;}
   if(t.type==='drums'){notes.forEach(k=>playDrum(dest,k,time,vel,noise,t.instId));return;}
-  if(isSampleInst(t.instId))notes.forEach(m=>playSample(dest,t.instId,m,time,vel,dur));
-  else notes.forEach(m=>playSynth(dest,m,time,vel,dur,ins.preset||'pluck'));
+  const H=S().humanize,strum=notes.length>1&&(t.instId==='guitar'||t.instId==='electrics')&&H>0;
+  notes.forEach((m,i)=>{
+    const tm=strum?time+i*.014*H:time,vv=strum?clamp(vel*(1-i*.055),.08,1):vel;
+    if(isSampleInst(t.instId))playSample(dest,t.instId,m,tm,vv,dur);
+    else playSynth(dest,m,tm,vv,dur,ins.preset||'pluck');
+  });
 }
 function getSampleBuf(t){
   const key='smp_'+t.id;
@@ -327,41 +425,72 @@ function makeSamplerFromAudio(t){
   pushUndo();state.tracks.push(st);state.selId=st.id;syncNodes();renderAll();markDirty();
   toast('采样乐器已创建'+(clips.length>1?' · 取自第 '+clipNo+' 段录音':'')+' · 基准音 '+noteName(baseMidi)+' · 到「乐器」页弹奏变调');
 }
+const hash01=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return ((h>>>0)%10000)/10000;};
+function sectionGain(step){
+  const a=S().arrangement;
+  if(!Array.isArray(a)||!a.length)return 1;
+  return clamp(+a[Math.floor(step/16)%a.length]||1,.4,1.35);
+}
+function duckAt(G,time,depth){
+  if(!S().sidechain)return;
+  (G.tracks||S().tracks).forEach(o=>{
+    if(o.type==='drums'||o.type==='audio'||!isAudible(o,G.tracks))return;
+    const n=G.nodes[o.id];if(!n)return;
+    const base=o.vol/100,t0=Math.max(G.ac.currentTime,time);
+    n.g.gain.cancelScheduledValues(t0);
+    n.g.gain.setValueAtTime(base,t0);
+    n.g.gain.linearRampToValueAtTime(base*depth,t0+.012);
+    n.g.gain.linearRampToValueAtTime(base,t0+Math.min(.26,stepDur*1.1));
+  });
+}
 function triggerStep(t,step,time,gr){
   const ev=t.steps[step];if(!ev)return;
   const G=gr||graph;if(!G)return;
   const n=nodeFor(t,G);if(!n)return;
+  const sec=sectionGain(step);
   if(t.type==='audio'){
     (t.clips||[]).forEach(c=>{
       if(c.startStep!==step)return;
       const buf=getClipBuf(c);if(!buf)return;
       const off=(c.offSteps||0)*stepDur,len=Math.min(Math.max(.05,c.durSteps*stepDur),Math.max(0,buf.duration-off));
       if(len<=0)return;
-      const s=G.ac.createBufferSource(),g=G.ac.createGain();g.gain.value=1;
+      const s=G.ac.createBufferSource(),g=G.ac.createGain();g.gain.value=sec;
       s.buffer=buf;s.connect(g);g.connect(n.g);s.start(time,off,len);
     });
     return;
   }
-  triggerEv(n.g,t,ev,time,(ev.l||2)*stepDur,G.noise);
+  let tm=time,v=ev.v||.8;
+  if(S().humanize>0){
+    tm+=(hash01(t.id+':'+step)-.5)*.011*S().humanize;
+    v=clamp(v*(1+(hash01('v'+t.id+':'+step)-.5)*.11*S().humanize),.08,1);
+  }
+  v=clamp(v*sec,.06,1.2);
+  triggerEv(n.g,t,Object.assign({},ev,{v}),tm,(ev.l||2)*stepDur,G.noise);
 }
-function triggerLive(step,time){
-  if(!graph)return;
-  const bar=Math.floor(state.cursorStep/16),local=step%16;
-  state.liveCells.forEach((c,i)=>{
+function triggerLive(step,time,G){
+  const g=G||graph;if(!g)return;
+  const local=step%16,sec=sectionGain(step);
+  S().liveCells.forEach(c=>{
     if(!c||!c.on)return;
     const loop=DATA.loops.find(l=>l.id===c.loopId);if(!loop)return;
-    const dest=graph.liveBus;
+    const dest=g.liveBus;
     loop.pattern.forEach(p=>{if(p[0]===local){
-      if(loop.instId&&isDrumInst(loop.instId))playDrum(dest,p[1],time,p[2]||.8,graph.noise,loop.instId);
-      else{const fake={instId:loop.instId,type:'inst'};triggerEv(dest,fake,{n:p[1],v:p[2]||.8,l:2},time,stepDur*2,graph.noise);}
+      const vel=clamp((p[2]||.8)*sec,.06,1.2);
+      if(loop.instId&&isDrumInst(loop.instId))playDrum(dest,p[1],time,vel,g.noise,loop.instId);
+      else{const fake={instId:loop.instId,type:'inst'};triggerEv(dest,fake,{n:p[1],v:vel,l:2},time,stepDur*2,g.noise);}
     }});
   });
 }
 function playMetro(time,beat){if(!graph)return;const o=graph.ac.createOscillator(),g=graph.ac.createGain();o.type='sine';o.frequency.value=beat?1320:880;g.gain.setValueAtTime(.16,time);g.gain.exponentialRampToValueAtTime(.001,time+.045);o.connect(g);g.connect(graph.master);o.start(time);o.stop(time+.05);}
-function scheduleStep(step,time){
-  state.tracks.forEach(t=>triggerStep(t,step,time,null));
-  triggerLive(step,time);
-  if(state.metro&&step%4===0)playMetro(time,(step/4)%4===0);
+function scheduleStep(step,time,G){
+  const g=G||graph;if(!g)return;
+  (g.tracks||S().tracks).forEach(t=>triggerStep(t,step,time,g));
+  let kick=false;
+  (g.tracks||S().tracks).forEach(t=>{if(t.type!=='drums'||!isAudible(t,g.tracks))return;const ev=t.steps[step];
+    if(ev&&(Array.isArray(ev.n)?ev.n:[ev.n]).includes(0))kick=true;});
+  if(kick)duckAt(g,time,.58);
+  triggerLive(step,time,g);
+  if(!g.offline&&S().metro&&step%4===0)playMetro(time,(step/4)%4===0);
 }
 function scheduler(){if(!state.playing||!ctx)return;
   while(state.nextTime<ctx.currentTime+.15){const off=(state.swing&&state.schedStep%2)?stepDur*state.swing:0;
@@ -1082,7 +1211,7 @@ function addTrackSheet(){
 }
 function projectSheet(){
   ensureStepsAll();ensureAudioClipsAll();
-  const json=JSON.stringify({name:state.name,bpm:state.bpm,bars:state.bars,swing:state.swing,masterVol:state.masterVol,tracks:state.tracks,liveCells:state.liveCells});
+  const json=JSON.stringify(projectJSON());
   openSheet('<div class="sheet-h"><b>导出 / 导入工程</b><button class="icon-btn" id="shClose">×</button></div>'+
     '<div class="card-title">导出：全选复制下面的文本即可分享</div>'+
     '<textarea id="pexp" readonly style="width:100%;height:110px;font-size:10px;font-family:ui-monospace,monospace;padding:9px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line2);user-select:text;-webkit-user-select:text">'+esc(json)+'</textarea>'+
@@ -1102,6 +1231,13 @@ function projectSheet(){
       stopPlay(true);state.name=p.name||'导入工程';state.bpm=p.bpm||92;state.bars=p.bars||4;
       state.masterVol=p.masterVol??85;state.swing=p.swing||0;state.tracks=p.tracks;
       state.liveCells=Array.isArray(p.liveCells)&&p.liveCells.length===16?p.liveCells:new Array(16).fill(null);
+      state.arrangement=Array.isArray(p.arrangement)&&p.arrangement.length?p.arrangement:new Array(state.bars).fill(1);
+      if(typeof p.sidechain==='boolean')state.sidechain=p.sidechain;
+      if(typeof p.humanize==='number')state.humanize=p.humanize;
+      if(typeof p.width==='number')state.width=p.width;
+      if(p.masterEQ)state.masterEQ=Object.assign({low:-3,mid:2,high:4},p.masterEQ);
+      if(typeof p.masterTrim==='number')state.masterTrim=clamp(p.masterTrim,.22,2);
+      state.polished=!!p.polished;
       state.selId=state.tracks[0].id;state.bar=0;state.cursorStep=0;state.rollSel=null;
       state.tracks.forEach(t=>{if(!t.instId)t.instId=t.type==='drums'?'drum808':'rhodes';t.fx=fxDef(t.fx);ensureAudioClips(t);});
       rebuildNodes();renderAll();save();closeSheet();toast('导入成功 · '+state.tracks.length+' 轨');
@@ -1172,26 +1308,71 @@ function encodeWav(buf){const ch=buf.numberOfChannels,len=buf.length,sr=buf.samp
   wr(36,'data');v.setUint32(40,len*ch*2,true);const cs=[];for(let c=0;c<ch;c++)cs.push(buf.getChannelData(c));
   let o=44;for(let i=0;i<len;i++)for(let c=0;c<ch;c++){const s=clamp(cs[c][i],-1,1);v.setInt16(o,s<0?s*0x8000:s*0x7fff,true);o+=2;}return new Uint8Array(ab);}
 function toBase64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s);}
+function normalizeProj(proj){
+  return {tracks:clone(proj.tracks||state.tracks).map(t=>{t.fx=fxDef(t.fx);return t;}),
+    bpm:proj.bpm||state.bpm,bars:proj.bars||state.bars,swing:proj.swing||0,
+    masterVol:proj.masterVol??state.masterVol,
+    liveCells:Array.isArray(proj.liveCells)?clone(proj.liveCells):new Array(16).fill(null),
+    arrangement:Array.isArray(proj.arrangement)&&proj.arrangement.length?clone(proj.arrangement):new Array(proj.bars||state.bars).fill(1),
+    sidechain:typeof proj.sidechain==='boolean'?proj.sidechain:state.sidechain,
+    humanize:typeof proj.humanize==='number'?proj.humanize:state.humanize,
+    width:typeof proj.width==='number'?proj.width:state.width,
+    masterEQ:proj.masterEQ||state.masterEQ,
+    masterTrim:typeof proj.masterTrim==='number'?proj.masterTrim:(state.masterTrim||mixTrim(state)),
+    loop:typeof proj.loop==='boolean'?proj.loop:state.loop};
+}
+function bufRmsDb(buf){
+  const L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):L;
+  let s=0,c=0;for(let i=0;i<L.length;i+=4){const m=(L[i]+R[i])*.5;s+=m*m;c++;}
+  return 20*Math.log10(Math.max(1e-9,Math.sqrt(s/Math.max(1,c))));
+}
+async function renderOffline(proj,opts){
+  if(!window.OfflineAudioContext&&!window.webkitOfflineAudioContext)throw new Error('不支持离线渲染');
+  const job=renderChain.then(()=>renderOfflineOne(proj,opts));
+  renderChain=job.catch(()=>{});
+  return job;
+}
+async function renderOfflineOne(proj,opts){
+  ensureAudio();
+  const opts2=opts||{},prevRX=RX;
+  RX=normalizeProj(proj||projectJSON());
+  try{
+    const P=S(),sr=opts2.rate||44100,loops=opts2.loops??(P.loop?2:1);
+    const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    const pass=async()=>{
+      rngState=20261229; // 固定种子：相同工程每次渲染完全可复现，便于追溯与 A/B 对比
+      stepDur=60/P.bpm/4;
+      const dur=totalSteps()*stepDur*loops+.35,off=new OAC(2,Math.ceil(sr*dur),sr),og=createGraph(off,true);
+      P.tracks.forEach(ensureSteps);syncNodes(og);
+      for(let r=0;r<loops;r++)for(let s=0;s<totalSteps();s++){
+        const at=.02+(r*totalSteps()+s)*stepDur+(P.swing&&s%2?stepDur*P.swing:0);
+        scheduleStep(s,at,og); // 与实时播放共用调度；节拍器只做演奏辅助
+      }
+      return await off.startRendering();
+    };
+    let buf=await pass(),want=RX.masterTrim||1;
+    if(!opts2.raw){
+      const target=opts2.targetRms??-12.5,maxPass=(sr>=44100?3:2);
+      for(let i=0;i<maxPass;i++){
+        const rms=bufRmsDb(buf);
+        if(rms<=-60||Math.abs(rms-target)<.7)break;
+        // 压缩器会在减输入时自行松压，按经验斜率 0.65 过补偿以加速收敛
+        want=clamp(want*Math.pow(10,((target-rms)/20)/.65),.1,2.5);
+        RX.masterTrim=want;buf=await pass();
+      }
+      lastOfflineTrim=want;
+      if(!proj)state.masterTrim=want;
+    }else lastOfflineTrim=want;
+    return buf;
+  }finally{RX=prevRX;stepDur=60/state.bpm/4;}
+}
 async function exportWav(){
   if(!window.OfflineAudioContext&&!window.webkitOfflineAudioContext){toast('当前环境不支持离线导出');return;}
-  ensureAudio();state.tracks.forEach(ensureSteps);toast('正在渲染音频…');
+  toast('正在渲染音频…');
   try{
-    stepDur=60/state.bpm/4;const sr=44100,loops=state.loop?2:1,dur=totalSteps()*stepDur*loops+.35;
-    const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext,off=new OAC(2,Math.ceil(sr*dur),sr),og=createGraph(off,true);
-    syncNodes(og);
-    for(let r=0;r<loops;r++)for(let s=0;s<totalSteps();s++){
-      const at=.02+(r*totalSteps()+s)*stepDur+(state.swing&&s%2?stepDur*state.swing:0);
-      state.tracks.forEach(t=>triggerStep(t,s,at,og));
-      const bar=Math.floor(s/16),local=s%16;
-      state.liveCells.forEach(c=>{if(!c||!c.on)return;const l=DATA.loops.find(x=>x.id===c.loopId);if(!l)return;
-        l.pattern.forEach(p=>{if(p[0]===local){const fake={instId:l.instId,type:isDrumInst(l.instId)?'drums':'inst'};
-          if(isDrumInst(l.instId))playDrum(og.liveBus,p[1],at,p[2]||.8,og.noise,l.instId);
-          else{const ns=Array.isArray(p[1])?p[1]:[p[1]],ins=instById(l.instId);
-            ns.forEach(m=>isSampleInst(l.instId)?playSample(og.liveBus,l.instId,m,at,p[2]||.75,stepDur*2):playSynth(og.liveBus,m,at,p[2]||.75,stepDur*2,ins.preset||'pluck'));}
-        }});});
-      // 节拍器只是演奏辅助，不写入导出成品
-    }
-    const wav=encodeWav(await off.startRendering()),b64=toBase64(wav),blob=new Blob([wav],{type:'audio/wav'}),url=URL.createObjectURL(blob);
+    ensureStepsAll();
+    const wav=encodeWav(await renderOffline(null,{rate:44100})),b64=toBase64(wav);
+    const blob=new Blob([wav],{type:'audio/wav'}),url=URL.createObjectURL(blob);
     const a=document.createElement('a');a.href=url;a.download=(state.name||'KaguraStudio')+'.wav';document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),3000);
     if(window.NativeAudio&&window.NativeAudio.saveWav)window.NativeAudio.saveWav(b64,(state.name||'KaguraStudio')+'.wav');
@@ -1223,6 +1404,13 @@ function boot(){
     state.name=loaded.name||state.name;state.bpm=loaded.bpm||92;state.bars=loaded.bars||4;state.masterVol=loaded.masterVol??85;
     state.swing=loaded.swing||0;state.tracks=loaded.tracks;state.selId=loaded.tracks[0].id;
     if(Array.isArray(loaded.liveCells)&&loaded.liveCells.length===16)state.liveCells=loaded.liveCells;
+    state.arrangement=Array.isArray(loaded.arrangement)&&loaded.arrangement.length?loaded.arrangement:new Array(state.bars).fill(1);
+    if(typeof loaded.sidechain==='boolean')state.sidechain=loaded.sidechain;
+    if(typeof loaded.humanize==='number')state.humanize=loaded.humanize;
+    if(typeof loaded.width==='number')state.width=loaded.width;
+    if(loaded.masterEQ)state.masterEQ=Object.assign({low:-3,mid:2,high:4},loaded.masterEQ);
+    if(typeof loaded.masterTrim==='number')state.masterTrim=clamp(loaded.masterTrim,.22,2);
+    state.polished=!!loaded.polished;
   }
   state.tracks.forEach(t=>{if(!t.instId)t.instId=t.type==='drums'?'drum808':'rhodes';t.fx=fxDef(t.fx);ensureAudioClips(t);});
   try{const st=localStorage.getItem('kagura_settings_v1');if(st){const o=JSON.parse(st);if(o&&o.orientation)state.orientation=o.orientation;}}catch(e){}
@@ -1234,7 +1422,7 @@ function boot(){
   $('#addTrackBtn').onclick=addTrackSheet;$('#projBox').onclick=renameSheet;$('#freezeBtn').onclick=freezeLive;
   $('#writeBtn').onclick=()=>{state.writeMode=!state.writeMode;$('#writeBtn').textContent=state.writeMode?'录入中':'关闭';
     $('#writeBtn').classList.toggle('gold',state.writeMode);toast(state.writeMode?'演奏将写入所选轨道':'已关闭录入');};
-  $('#masterVol').oninput=e=>{state.masterVol=+e.target.value;if(graph)graph.master.gain.setTargetAtTime(state.masterVol/100*0.82,ctx.currentTime,.02);markDirty();};
+  $('#masterVol').oninput=e=>{state.masterVol=+e.target.value;if(graph)graph.master.gain.setTargetAtTime(state.masterVol/100*0.82*(state.masterTrim||mixTrim(state)),ctx.currentTime,.02);markDirty();};
   $$('#tabs .tab,#bnav button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
   const cv=$('#rollCanvas');cv.addEventListener('pointerdown',rollPointerDown);cv.addEventListener('pointermove',rollPointerMove);
   window.addEventListener('pointerup',rollPointerUp);window.addEventListener('pointercancel',rollPointerUp);
@@ -1250,8 +1438,7 @@ function boot(){
   $('#wStart').onclick=()=>$('#welcome').classList.remove('on');
   $('#wNew').onclick=()=>{$('#welcome').classList.remove('on');templateSheet();};
   renderAll();drawScope();
-  window.__KAGURA__={state,startPlay,stopPlay,exportWav,setView,menu,settingsSheet,helpSheet,templateSheet,applyOrientation,undo,redo,renderAll,renderBars,renderNoteBar,renderTracks,renderRollTools,renderRollFoot,drawRoll,renderInstUI,renderMix,renderLiveGrid,renderLoopList,renderTlTools,drawTimeline,pushUndo,getGraph:()=>graph,getBuffers:()=>audioTrackBuffers,
+  if(typeof initStudio==='function')initStudio();
+  window.__KAGURA__={state,startPlay,stopPlay,exportWav,renderOffline,projectJSON,mixTrim,getLastOfflineTrim:()=>lastOfflineTrim,setView,menu,settingsSheet,helpSheet,templateSheet,applyOrientation,undo,redo,renderAll,renderBars,renderNoteBar,renderTracks,renderRollTools,renderRollFoot,drawRoll,renderInstUI,renderMix,renderLiveGrid,renderLoopList,renderTlTools,drawTimeline,pushUndo,markDirty,syncNodes,rebuildNodes,getGraph:()=>graph,getBuffers:()=>audioTrackBuffers,
     test:{makeSamplerFromAudio,tlSplit,tlDelete,tlCopyClip,ensureAudioClips}};
 }
-boot();
-})();

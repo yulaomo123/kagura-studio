@@ -62,9 +62,11 @@ button{cursor:pointer}
 .vu i{width:3px;height:4px;border-radius:2px;background:var(--teal);transition:height .1s,background .2s}
 .tabs{display:flex;gap:3px;margin:9px 12px 3px;padding:4px;flex-shrink:0;border-radius:13px;
   background:rgba(255,255,255,.035);border:1px solid var(--line)}
-.tab{flex:1;padding:8px 2px;border-radius:10px;font-size:11px;font-weight:600;color:var(--muted);
-  display:flex;align-items:center;justify-content:center;gap:4px;transition:.18s}
-.tab svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tr-tag.warn{border-color:rgba(255,107,127,.45);background:rgba(255,107,127,.12);color:#ff8a9b}
+#studioTools .pill,#versionList .pill{cursor:pointer}
+.tab{flex:1;min-width:0;padding:8px 0;border-radius:10px;font-size:10px;font-weight:600;letter-spacing:-.3px;white-space:nowrap;color:var(--muted);
+  display:flex;align-items:center;justify-content:center;gap:2px;transition:.18s}
+.tab svg{width:13px;height:13px;flex:0 0 13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab.on{color:#191308;background:linear-gradient(145deg,#f6d9a2,#d9a257);box-shadow:0 3px 12px rgba(233,185,110,.24)}
 .content{flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 12px 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .content::-webkit-scrollbar{display:none}
@@ -297,6 +299,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
     <button class="tab" data-v="live"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>现场</button>
     <button class="tab" data-v="timeline"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 18M8 16.5L20 6M12 12h8"/></svg>时间线</button>
     <button class="tab" data-v="mix"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>混音</button>
+    <button class="tab" data-v="studio"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/><path d="M19 18l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>打磨</button>
   </nav>
 
   <main class="content">
@@ -353,6 +356,17 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
       </div>
       <div class="card" id="mixList"></div>
     </div>
+
+    <div class="view" id="v-studio">
+      <div class="sec-head"><span class="sec-title">智能打磨 · 质检与制作日志</span><span class="tr-tag" id="qualityBadge">质检待运行</span></div>
+      <p class="hint">离线渲染分析频段、动态、声场、段落起伏与和声冲突；自动按轮次修复并留存每版中间音频，可试听、回放、追溯与回滚。</p>
+      <div class="card" id="scoreCard"></div>
+      <div class="roll-tools" id="studioTools"></div>
+      <div class="card" id="diagList"></div>
+      <div class="sec-head"><span class="sec-title">制作过程录制</span><span class="tr-tag" id="logStat">0 事件 · 0 版本</span></div>
+      <div class="card" id="eventList"></div>
+      <div class="card" id="versionList"></div>
+    </div>
   </main>
 
   <nav class="bnav" id="bnav">
@@ -362,6 +376,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
     <button data-v="live"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>现场</button>
     <button data-v="timeline"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 18M8 16.5L20 6M12 12h8"/></svg>时间线</button>
     <button data-v="mix"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>混音</button>
+    <button data-v="studio"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/></svg>打磨</button>
   </nav>
 </div>
 

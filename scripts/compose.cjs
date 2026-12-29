@@ -308,7 +308,9 @@ class CDP {
       tailRmsDb: +(20 * Math.log10(Math.max(tailRmsVal, 1e-6))).toFixed(2),
       perSecondRmsDb: secRms.map(x => +(20 * Math.log10(Math.max(Math.sqrt(x / sr), 1e-6))).toFixed(1))
     };
+    audio.masterTrim = await c.eval('window.__KAGURA__.getLastOfflineTrim()');
     log('  音频指标:', JSON.stringify(audio));
+    if (audio.rmsDb > -7) issue('QUALITY-01', 'P1', '成品过响、动态被压扁', `RMS ${audio.rmsDb} dBFS，母带自动配平 trim=${audio.masterTrim}`);
     if (audio.clipSamples > 0) issue('BUG-03', 'P1', '导出 WAV 出现削波', `削波样本 ${audio.clipSamples} 个，峰值 ${audio.peakDb} dBFS`);
     const lastTwo = audio.perSecondRmsDb.slice(-2);
     if (lastTwo.every(x => x < -70)) issue('BUG-04', 'P2', '导出 WAV 尾部多余静音', `结尾超过 1 秒几乎静音（末尾秒 RMS ${lastTwo.join(' / ')} dBFS）`);

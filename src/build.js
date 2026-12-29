@@ -108,11 +108,11 @@ const smartStyles = [
 const demo = {
   name: 'Midnight Neon', bpm: 92, bars: BARS, masterVol: 85,
   tracks: [
-    track('t_drums', '808 鼓组', 'drum808', '#f3a257', demoDrums, { reverb: 4 }, 82),
-    track('t_bass', '原声贝斯', 'bass', '#8b7bf6', demoBass, { eqLow: 2, comp: 25 }, 78),
-    track('t_keys', '电钢 Rhodes', 'rhodes', '#43cbb8', demoKeys, { reverb: 26, delay: 10 }, 72, -10),
-    track('t_guitar', '原声吉他', 'guitar', '#e9a86e', demoGuitar, { reverb: 18 }, 64, 12),
-    track('t_lead', '霓虹拨弦', 'pluck', '#f17494', demoLead, { reverb: 32, delay: 28 }, 66)
+    track('t_drums', '808 鼓组', 'drum808', '#f3a257', demoDrums, { reverb: 4 }, 74),
+    track('t_bass', '原声贝斯', 'bass', '#8b7bf6', demoBass, { eqLow: 2, comp: 25 }, 68),
+    track('t_keys', '电钢 Rhodes', 'rhodes', '#43cbb8', demoKeys, { reverb: 26, delay: 10 }, 82, -14),
+    track('t_guitar', '原声吉他', 'guitar', '#e9a86e', demoGuitar, { reverb: 18 }, 78, 16),
+    track('t_lead', '霓虹拨弦', 'pluck', '#f17494', demoLead, { reverb: 32, delay: 28 }, 78, 10)
   ]
 };
 
@@ -148,7 +148,10 @@ const templates = [
 
 const DATA = { instruments, drums, loops, smartStyles, templates, demo };
 const tpl = fs.readFileSync(path.join(SRC, 'template.html'), 'utf8');
-const js = fs.readFileSync(path.join(SRC, 'app.js'), 'utf8');
+const core = fs.readFileSync(path.join(SRC, 'app.js'), 'utf8');
+const qPath = path.join(SRC, 'quality.js');
+const quality = fs.existsSync(qPath) ? fs.readFileSync(qPath, 'utf8') : '';
+const js = core + '\n' + (quality ? quality : '})();');
 const html = tpl.replace('__APP_JS__', () => js).replace('__DATA_JSON__', () => JSON.stringify(DATA));
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.mkdirSync(path.dirname(PREVIEW), { recursive: true });
