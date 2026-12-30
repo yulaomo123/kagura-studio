@@ -8,8 +8,8 @@ BUILD="$ROOT/build-native"
 OUT="$ROOT/output"
 ALIAS="kagurastudio"
 PASS="kagurastudio"
-VERSION_CODE=8
-VERSION_NAME="3.0"
+VERSION_CODE=9
+VERSION_NAME="3.1"
 
 AAPT2="$TC/aapt2.exe"
 ANDROID_JAR="$TC/android-all.jar"

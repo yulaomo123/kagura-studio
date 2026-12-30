@@ -221,19 +221,63 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
   color:var(--gold-hi);font-size:12px;font-weight:600;opacity:0;pointer-events:none;
   transition:opacity .22s,transform .25s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.gd-up{bottom:auto;top:calc(var(--safe-t) + 152px)}
 #welcome{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:20px;
-  background:radial-gradient(ellipse at 50% 20%,rgba(233,185,110,.14),transparent 60%),rgba(7,8,12,.96)}
+  background:radial-gradient(ellipse at 50% 20%,rgba(233,185,110,.16),transparent 60%),rgba(7,8,12,.97)}
 #welcome.on{display:flex}
-.wcard{width:100%;max-width:420px;padding:24px 22px;border-radius:22px;border:1px solid var(--line2);
-  background:linear-gradient(160deg,#1c2030,#10121a);box-shadow:0 24px 60px rgba(0,0,0,.6)}
-.wcard h1{font-size:24px;margin:12px 0 4px;letter-spacing:.5px}
+.wcard{width:100%;max-width:420px;padding:22px 20px;border-radius:22px;border:1px solid var(--line2);
+  background:linear-gradient(160deg,#1c2030,#10121a);box-shadow:0 24px 60px rgba(0,0,0,.6);max-height:90vh;overflow-y:auto}
+.wcard h1{font-size:23px;margin:10px 0 6px;letter-spacing:.5px}
 .wcard .sub{font-size:11px;color:var(--gold);letter-spacing:1.2px}
-.wstep{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.wcard .lead{font-size:11px;color:var(--muted);line-height:1.65;margin:0 0 12px}
+.wstep{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
 .wstep i{width:22px;height:22px;border-radius:50%;background:var(--gold-soft);border:1px solid rgba(233,185,110,.4);
   color:var(--gold-hi);font-size:11px;font-style:normal;font-weight:800;display:grid;place-items:center;flex-shrink:0}
 .wstep b{font-size:12px;display:block}.wstep small{font-size:10px;color:var(--muted);display:block;margin-top:2px;line-height:1.5}
 .wbtns{display:flex;gap:8px;margin-top:16px}
 .wbtns .mini-btn{flex:1;justify-content:center;padding:11px}
+.wbtns .mini-btn.gold{background:linear-gradient(145deg,#f7dcab,#d9a257);color:#1a1206;border-color:transparent;font-weight:750}
+/* 首次使用分步实操引导 */
+#gdShade{position:fixed;inset:0;z-index:45;pointer-events:none;background:rgba(4,5,10,.66);display:none}
+#gdShade.on{display:block}
+#gdCard{position:fixed;left:50%;bottom:calc(14px + var(--safe-b));transform:translateX(-50%);z-index:55;
+  width:calc(100% - 24px);max-width:460px;display:none;padding:14px 15px 13px;border-radius:18px;
+  background:linear-gradient(160deg,#212638,#121520);border:1px solid rgba(233,185,110,.4);
+  box-shadow:0 18px 50px rgba(0,0,0,.62),0 0 0 1px rgba(233,185,110,.1);animation:gdIn .28s cubic-bezier(.22,1,.36,1)}
+#gdCard.on{display:block}
+#gdCard.gd-hidden{opacity:0;pointer-events:none}
+@keyframes gdIn{from{opacity:0;transform:translateX(-50%) translateY(22px) scale(.98)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+.gd-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.gd-step{font-size:10px;font-weight:750;letter-spacing:.8px;color:var(--gold-hi);white-space:nowrap}
+.gd-dots{display:flex;gap:4px;flex:1}
+.gd-dots i{width:14px;height:3px;border-radius:3px;background:rgba(255,255,255,.16);transition:background .2s,width .2s}
+.gd-dots i.on{background:var(--gold);width:22px}
+.gd-dots i.done{background:var(--teal)}
+.gd-x{width:24px;height:24px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+  color:var(--muted);font-size:14px;line-height:1;display:grid;place-items:center;flex-shrink:0}
+.gd-title{font-size:15px;font-weight:700;letter-spacing:.2px;margin-bottom:4px}
+.gd-desc{font-size:11px;color:#c5cadb;line-height:1.6}
+.gd-extra{margin-top:10px}
+.gd-field{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.gd-field label{font-size:10px;color:var(--muted);width:48px;flex-shrink:0}
+.gd-input{flex:1;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid var(--line2);font-size:12px;font-weight:600}
+.gd-bpm{display:flex;gap:6px;flex:1}
+.gd-bpm button{flex:1;padding:7px 0;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.04);
+  color:var(--muted);font-size:11px;font-weight:650}
+.gd-bpm button.on{border-color:rgba(233,185,110,.5);background:var(--gold-soft);color:var(--gold-hi)}
+.gd-tip{font-size:10px;color:var(--gold);background:var(--gold-soft);border-radius:9px;padding:7px 9px;line-height:1.55;margin-top:8px}
+.gd-actions{display:flex;gap:6px;align-items:center;margin-top:11px;flex-wrap:wrap}
+.gd-actions .mini-btn{padding:8px 11px;font-size:11px}
+.gd-actions .gd-main{background:linear-gradient(145deg,#f7dcab,#d9a257);color:#1a1206;border-color:transparent;font-weight:750}
+.gd-actions .gd-ghost{color:var(--muted);padding:8px 8px}
+.gd-hi{position:relative;z-index:46!important;box-shadow:0 0 0 2px var(--gold),0 0 0 6px rgba(233,185,110,.16),0 0 26px rgba(233,185,110,.5)!important;
+  animation:gdPulse 1.6s ease-in-out infinite}
+@keyframes gdPulse{0%,100%{box-shadow:0 0 0 2px var(--gold),0 0 0 6px rgba(233,185,110,.14),0 0 22px rgba(233,185,110,.42)!important}
+  50%{box-shadow:0 0 0 2px var(--gold-hi),0 0 0 10px rgba(233,185,110,.06),0 0 32px rgba(233,185,110,.68)!important}}
+#app.orient-landscape #gdCard{left:auto;right:12px;bottom:calc(10px + var(--safe-b));transform:none;width:330px;padding:11px 13px}
+#app.orient-landscape #gdCard.on{animation:gdInLand .26s cubic-bezier(.22,1,.36,1)}
+@keyframes gdInLand{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+#app.orient-landscape .gd-desc{line-height:1.45}#app.orient-landscape .gd-actions{margin-top:8px}
 /* landscape */
 #app.orient-landscape{max-width:none}
 #app.orient-landscape .hdr{padding:5px 12px 2px}
@@ -378,15 +422,18 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
     <button data-v="mix"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>混音</button>
     <button data-v="studio"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/></svg>打磨</button>
   </nav>
+  <div id="gdShade"></div>
+  <div id="gdCard"></div>
 </div>
 
 <div id="welcome"><div class="wcard">
-  <div class="sub">KAGURA STUDIO · 离线音乐制作</div>
-  <h1>手机上的录音室</h1>
-  <div class="wstep"><i>1</i><div><b>先点金色播放键</b><small>内置演示曲 Midnight Neon，马上能听到 5 轨成品效果</small></div></div>
-  <div class="wstep"><i>2</i><div><b>点格子改音乐</b><small>「编排」写节奏，「卷帘」拉长/挪动音符，「乐器」直接弹奏</small></div></div>
-  <div class="wstep"><i>3</i><div><b>录音与导出</b><small>红键录音，菜单里导出 WAV；右上角「?」随时看操作说明</small></div></div>
-  <div class="wbtns"><button class="mini-btn gold" id="wStart">开始体验</button><button class="mini-btn" id="wNew">新建工程</button></div>
+  <div class="sub">KAGURA STUDIO · 首次使用</div>
+  <h1>做出你的第一首歌</h1>
+  <p class="lead">跟着 7 步实操引导，从空白工程开始，亲手完成节奏、低音、旋律、试听、智能打磨，直到导出 WAV。每步都能点「给我灵感」偷懒，也能随时跳过。</p>
+  <div class="wstep"><i>1</i><div><b>定名字与速度 → 写鼓点</b><small>先建工程，再在编排页点亮节奏格</small></div></div>
+  <div class="wstep"><i>2</i><div><b>铺低音 → 卷帘拉旋律</b><small>用贝斯托住律动，在钢琴卷帘画音符</small></div></div>
+  <div class="wstep"><i>3</i><div><b>试听 → 质检打磨 → 导出</b><small>听效果、让软件自动修混音，最后保存成品</small></div></div>
+  <div class="wbtns"><button class="mini-btn gold" id="wGuide">开始跟着做</button><button class="mini-btn" id="wStart">先自己逛逛</button></div>
 </div></div>
 <div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
@@ -394,7 +441,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 (function(){
 'use strict';
 const DATA={"instruments":[{"id":"piano","name":"原声钢琴","cat":"键盘","color":"#f3d08a","engine":"piano"},{"id":"rhodes","name":"电钢 Rhodes","cat":"键盘","color":"#43cbb8","engine":"rhodes"},{"id":"organ","name":"复古风琴","cat":"键盘","color":"#e8d06a","engine":"organ"},{"id":"guitar","name":"原声吉他","cat":"吉他","color":"#e9a86e","engine":"guitar"},{"id":"electrics","name":"清音电吉他","cat":"吉他","color":"#f17494","engine":"electrics"},{"id":"bass","name":"原声贝斯","cat":"贝斯","color":"#8b7bf6","engine":"bass"},{"id":"sub","name":"合成贝斯","cat":"贝斯","color":"#6f63e8","engine":"synth","preset":"bass"},{"id":"strings","name":"弦乐合奏","cat":"弦乐","color":"#c3a0ff","engine":"strings"},{"id":"pad","name":"模拟铺底","cat":"合成","color":"#5ea0ff","engine":"synth","preset":"pad"},{"id":"pluck","name":"霓虹拨弦","cat":"合成","color":"#43cbb8","engine":"synth","preset":"pluck"},{"id":"lead","name":"主音合成","cat":"合成","color":"#f17494","engine":"synth","preset":"lead"},{"id":"bell","name":"玻璃钟琴","cat":"合成","color":"#f7dcab","engine":"synth","preset":"bell"},{"id":"drum808","name":"808 鼓机","cat":"鼓组","color":"#f3a257","engine":"drums"},{"id":"drumAcoustic","name":"原声鼓组","cat":"鼓组","color":"#e8d06a","engine":"drums"},{"id":"voice","name":"人声采样","cat":"采样","color":"#f7a8c4","engine":"sampler"}],"drums":[{"name":"底鼓","en":"KICK","color":"#f3a257"},{"name":"军鼓","en":"SNARE","color":"#f17494"},{"name":"闭镲","en":"C-HAT","color":"#e8d06a"},{"name":"开镲","en":"O-HAT","color":"#e8d06a"},{"name":"拍手","en":"CLAP","color":"#43cbb8"},{"name":"低通","en":"TOM L","color":"#8b7bf6"},{"name":"中通","en":"TOM M","color":"#8b7bf6"},{"name":"高通","en":"TOM H","color":"#8b7bf6"},{"name":"边击","en":"RIM","color":"#5ea0ff"},{"name":"吊镲","en":"CRASH","color":"#f7dcab"},{"name":"叮镲","en":"RIDE","color":"#e8d06a"},{"name":"沙锤","en":"SHAKER","color":"#f7dcab"}],"loops":[{"id":"neon_drums","name":"霓虹鼓组","cat":"鼓组","bpm":92,"key":"—","color":"#f3a257","instId":"drum808","seed":11,"pattern":[[0,0,0.95],[8,0,0.88],[4,1,0.84],[12,1,0.86],[6,0,0.62],[0,2,0.5],[2,2,0.34],[4,2,0.5],[6,2,0.34],[8,2,0.5],[10,2,0.34],[12,2,0.5],[14,2,0.34]]},{"id":"lofi_break","name":"Lo-Fi 碎拍","cat":"鼓组","bpm":84,"key":"—","color":"#e8d06a","instId":"drumAcoustic","seed":27,"pattern":[[0,0,0.9],[3,2,0.28],[6,0,0.55],[7,1,0.72],[10,2,0.3],[12,1,0.78],[14,0,0.6],[15,2,0.26],[12,4,0.36]]},{"id":"trap_hats","name":"陷阱节拍","cat":"鼓组","bpm":140,"key":"—","color":"#f17494","instId":"drum808","seed":43,"pattern":[[0,0,0.92],[6,0,0.7],[10,0,0.76],[8,1,0.82],[0,2,0.42],[1,2,0.3],[2,2,0.45],[4,2,0.38],[5,2,0.28],[7,2,0.42],[9,2,0.34],[11,2,0.4],[12,2,0.48],[14,3,0.5],[15,2,0.42]]},{"id":"house_groove","name":"浩室四拍","cat":"鼓组","bpm":124,"key":"—","color":"#5ea0ff","instId":"drumAcoustic","seed":61,"pattern":[[0,0,0.95],[4,0,0.9],[8,0,0.92],[12,0,0.9],[4,4,0.65],[12,4,0.65],[2,3,0.45],[6,3,0.45],[10,3,0.45],[14,3,0.45],[0,11,0.3],[4,11,0.3],[8,11,0.3],[12,11,0.3]]},{"id":"deep_bass","name":"深潜贝斯","cat":"贝斯","bpm":92,"key":"A min","color":"#8b7bf6","instId":"bass","seed":59,"pattern":[[0,33,0.9],[6,33,0.7],[10,45,0.6],[14,40,0.72]]},{"id":"warm_keys","name":"暖调电钢","cat":"和弦","bpm":92,"key":"A min","color":"#43cbb8","instId":"rhodes","seed":73,"pattern":[[0,[57,60,64],0.76],[6,[57,60,64],0.54],[11,[57,60,64],0.62]]},{"id":"piano_ballad","name":"叙事钢琴","cat":"和弦","bpm":76,"key":"C maj","color":"#f3d08a","instId":"piano","seed":83,"pattern":[[0,[48,55,60,64],0.75],[4,67,0.55],[8,[53,60,65,69],0.72],[12,72,0.5]]},{"id":"glass_arp","name":"玻璃琶音","cat":"旋律","bpm":110,"key":"C maj","color":"#5ea0ff","instId":"pluck","seed":89,"pattern":[[0,72,0.7],[2,76,0.62],[4,79,0.68],[6,84,0.58],[8,79,0.66],[10,76,0.6],[12,74,0.64],[14,79,0.7]]},{"id":"air_pad","name":"氛围铺底","cat":"和弦","bpm":80,"key":"F maj","color":"#c3a0ff","instId":"pad","seed":101,"pattern":[[0,[53,57,60,64],0.68],[8,[55,59,62,65],0.62]]},{"id":"bell_drop","name":"钟琴点缀","cat":"旋律","bpm":96,"key":"A min","color":"#f7dcab","instId":"bell","seed":131,"pattern":[[0,81,0.62],[3,84,0.5],[7,88,0.55],[10,84,0.48],[14,79,0.6]]},{"id":"acoustic_strum","name":"吉他扫弦","cat":"吉他","bpm":96,"key":"G maj","color":"#e9a86e","instId":"guitar","seed":149,"pattern":[[0,[55,59,62,67],0.7],[6,[55,59,62,67],0.55],[8,[57,60,64,67],0.68],[14,[55,59,62,67],0.6]]},{"id":"sub_pulse","name":"低频脉冲","cat":"贝斯","bpm":124,"key":"F min","color":"#6f63e8","instId":"sub","seed":163,"pattern":[[0,41,0.9],[3,41,0.65],[6,41,0.75],[8,48,0.8],[11,44,0.7],[14,41,0.72]]}],"smartStyles":[{"id":"pop","name":"流行 Pop","bpm":100,"kick":[0,8,10],"snare":[4,12],"hat":[0,2,4,6,8,10,12,14]},{"id":"rock","name":"摇滚 Rock","bpm":128,"kick":[0,3,8,10],"snare":[4,12],"hat":[0,2,4,6,8,10,12,14]},{"id":"hiphop","name":"嘻哈 Hip-Hop","bpm":90,"kick":[0,6,10],"snare":[4,12],"hat":[0,2,4,6,8,10,12,14,15]},{"id":"edm","name":"电子 EDM","bpm":126,"kick":[0,4,8,12],"snare":[4,12],"hat":[2,6,10,14]},{"id":"lofi","name":"Lo-Fi","bpm":82,"kick":[0,7,10],"snare":[4,12],"hat":[0,3,6,9,12,15]},{"id":"trap","name":"陷阱 Trap","bpm":140,"kick":[0,6,10],"snare":[8],"hat":[0,1,2,4,6,7,9,11,12,14,15]}],"templates":[{"id":"blank","name":"空白工程","desc":"从零开始，只留一条钢琴轨","bpm":100,"tracks":[{"id":"t0","name":"原声钢琴","type":"inst","instId":"piano","color":"#f3d08a","vol":80,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":12,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]}]},{"id":"band","name":"流行乐队","desc":"原声鼓 + 贝斯 + 钢琴 + 吉他","bpm":100,"tracks":[{"id":"b0","name":"原声鼓组","type":"drums","instId":"drumAcoustic","color":"#e8d06a","vol":82,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":0,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"b1","name":"原声贝斯","type":"inst","instId":"bass","color":"#8b7bf6","vol":78,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":20,"drive":0,"delay":0,"reverb":0,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"b2","name":"原声钢琴","type":"inst","instId":"piano","color":"#f3d08a","vol":72,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":15,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"b3","name":"原声吉他","type":"inst","instId":"guitar","color":"#e9a86e","vol":68,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":12,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]}]},{"id":"edm","name":"电子舞曲","desc":"808 鼓 + 合成贝斯 + 铺底 + 主音","bpm":126,"tracks":[{"id":"e0","name":"808 鼓机","type":"drums","instId":"drum808","color":"#f3a257","vol":84,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":0,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"e1","name":"合成贝斯","type":"inst","instId":"sub","color":"#6f63e8","vol":80,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":12,"delay":0,"reverb":0,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"e2","name":"模拟铺底","type":"inst","instId":"pad","color":"#5ea0ff","vol":68,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":35,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"e3","name":"主音合成","type":"inst","instId":"lead","color":"#f17494","vol":70,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":30,"reverb":22,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]}]},{"id":"vocal","name":"人声弹唱","desc":"吉他 + 钢琴 + 预留人声录音轨","bpm":88,"tracks":[{"id":"v0","name":"原声吉他","type":"inst","instId":"guitar","color":"#e9a86e","vol":78,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":18,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"v1","name":"原声钢琴","type":"inst","instId":"piano","color":"#f3d08a","vol":70,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":20,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"v2","name":"人声录音","type":"audio","instId":"audio","color":"#5ea0ff","vol":95,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":30,"drive":0,"delay":0,"reverb":12,"bypass":false},"steps":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"startStep":0,"durationSteps":0,"audioData":null}]}],"demo":{"name":"Midnight Neon","bpm":92,"bars":4,"masterVol":85,"tracks":[{"id":"t_drums","name":"808 鼓组","type":"drums","instId":"drum808","color":"#f3a257","vol":74,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":4,"bypass":false},"steps":[{"n":9,"v":0.42,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":2,"v":0.34,"l":1},null,{"n":2,"v":0.5,"l":1},null,{"n":3,"v":0.55,"l":1},null]},{"id":"t_bass","name":"原声贝斯","type":"inst","instId":"bass","color":"#8b7bf6","vol":68,"pan":0,"mute":false,"solo":false,"fx":{"eqLow":2,"eqMid":0,"eqHigh":0,"comp":25,"drive":0,"delay":0,"reverb":0,"bypass":false},"steps":[{"n":33,"v":0.9,"l":4},null,null,null,null,null,{"n":33,"v":0.72,"l":2},null,null,null,{"n":45,"v":0.62,"l":2},null,null,null,{"n":40,"v":0.7,"l":2},null,{"n":29,"v":0.9,"l":4},null,null,null,null,null,{"n":29,"v":0.72,"l":2},null,null,null,{"n":41,"v":0.62,"l":2},null,null,null,{"n":36,"v":0.7,"l":2},null,{"n":36,"v":0.9,"l":4},null,null,null,null,null,{"n":36,"v":0.72,"l":2},null,null,null,{"n":48,"v":0.62,"l":2},null,null,null,{"n":43,"v":0.7,"l":2},null,{"n":31,"v":0.9,"l":4},null,null,null,null,null,{"n":31,"v":0.72,"l":2},null,null,null,{"n":43,"v":0.62,"l":2},null,null,null,{"n":38,"v":0.7,"l":2},null]},{"id":"t_keys","name":"电钢 Rhodes","type":"inst","instId":"rhodes","color":"#43cbb8","vol":82,"pan":-14,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":10,"reverb":26,"bypass":false},"steps":[{"n":[57,60,64],"v":0.78,"l":5},null,null,null,null,null,{"n":[57,60,64],"v":0.58,"l":3},null,null,null,null,{"n":[57,60,64],"v":0.66,"l":4},null,null,null,null,{"n":[53,57,60],"v":0.78,"l":5},null,null,null,null,null,{"n":[53,57,60],"v":0.58,"l":3},null,null,null,null,{"n":[53,57,60],"v":0.66,"l":4},null,null,null,null,{"n":[60,64,67],"v":0.78,"l":5},null,null,null,null,null,{"n":[60,64,67],"v":0.58,"l":3},null,null,null,null,{"n":[60,64,67],"v":0.66,"l":4},null,null,null,null,{"n":[55,59,62],"v":0.78,"l":5},null,null,null,null,null,{"n":[55,59,62],"v":0.58,"l":3},null,null,null,null,{"n":[55,59,62],"v":0.66,"l":4},null,null,null,null]},{"id":"t_guitar","name":"原声吉他","type":"inst","instId":"guitar","color":"#e9a86e","vol":78,"pan":16,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":0,"reverb":18,"bypass":false},"steps":[{"n":69,"v":0.48,"l":2},null,null,{"n":72,"v":0.6,"l":2},null,null,{"n":76,"v":0.48,"l":2},null,{"n":69,"v":0.6,"l":2},null,null,{"n":72,"v":0.48,"l":2},null,null,{"n":76,"v":0.6,"l":2},null,{"n":65,"v":0.48,"l":2},null,null,{"n":69,"v":0.6,"l":2},null,null,{"n":72,"v":0.48,"l":2},null,{"n":65,"v":0.6,"l":2},null,null,{"n":69,"v":0.48,"l":2},null,null,{"n":72,"v":0.6,"l":2},null,{"n":72,"v":0.48,"l":2},null,null,{"n":76,"v":0.6,"l":2},null,null,{"n":79,"v":0.48,"l":2},null,{"n":72,"v":0.6,"l":2},null,null,{"n":76,"v":0.48,"l":2},null,null,{"n":79,"v":0.6,"l":2},null,{"n":67,"v":0.48,"l":2},null,null,{"n":71,"v":0.6,"l":2},null,null,{"n":74,"v":0.48,"l":2},null,{"n":67,"v":0.6,"l":2},null,null,{"n":71,"v":0.48,"l":2},null,null,{"n":74,"v":0.6,"l":2},null]},{"id":"t_lead","name":"霓虹拨弦","type":"inst","instId":"pluck","color":"#f17494","vol":78,"pan":10,"mute":false,"solo":false,"fx":{"eqLow":0,"eqMid":0,"eqHigh":0,"comp":0,"drive":0,"delay":28,"reverb":32,"bypass":false},"steps":[null,null,{"n":69,"v":0.72,"l":2},null,{"n":72,"v":0.55,"l":2},null,null,{"n":76,"v":0.72,"l":2},null,{"n":84,"v":0.55,"l":2},null,null,{"n":76,"v":0.72,"l":2},null,{"n":69,"v":0.55,"l":2},null,null,null,{"n":69,"v":0.72,"l":2},null,{"n":72,"v":0.55,"l":2},null,null,{"n":81,"v":0.72,"l":2},null,{"n":72,"v":0.55,"l":2},null,null,{"n":65,"v":0.72,"l":2},null,{"n":65,"v":0.55,"l":2},null,null,null,{"n":79,"v":0.72,"l":2},null,{"n":88,"v":0.55,"l":2},null,null,{"n":79,"v":0.72,"l":2},null,{"n":72,"v":0.55,"l":2},null,null,{"n":72,"v":0.72,"l":2},null,{"n":76,"v":0.55,"l":2},null,null,null,{"n":83,"v":0.72,"l":2},null,{"n":74,"v":0.55,"l":2},null,null,{"n":67,"v":0.72,"l":2},null,{"n":67,"v":0.55,"l":2},null,null,{"n":71,"v":0.72,"l":2},null,{"n":74,"v":0.55,"l":2},null]}]}};
-const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const $=s=>document.querySelector(s), $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rrect=(x,a,b,w,h,r)=>{if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h);};
 const NOTE=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -1560,8 +1607,10 @@ function helpSheet(){
      ['录音与效果器','「混音」页每轨有 7 个效果旋钮（EQ/压缩/失真/延迟/混响），FX 键旁通；红键录音写入时间线。'],
      ['导出与设置','菜单可新建模板、导出/导入工程文本、导出 WAV、改横竖屏。工程自动保存在本机。']]
      .map(x=>'<div class="wstep"><i>?</i><div><b>'+x[0]+'</b><small>'+x[1]+'</small></div></div>').join('')+
-    '<button class="opt" id="hSet" style="margin-top:12px;justify-content:center">打开屏幕方向设置</button>');
+    '<button class="opt" id="hGuide" style="margin-top:12px;justify-content:center">重开新手引导 · 一步步做第一首歌</button>'+
+    '<button class="opt" id="hSet" style="justify-content:center">打开屏幕方向设置</button>');
   $('#shClose').onclick=closeSheet;$('#hSet').onclick=settingsSheet;
+  $('#hGuide').onclick=()=>{closeSheet();if(typeof startOnboarding==='function')startOnboarding(true);};
 }
 function templateSheet(){
   openSheet('<div class="sheet-h"><b>新建工程 · 选模板</b><button class="icon-btn" id="shClose">×</button></div>'+
@@ -1583,8 +1632,10 @@ function menu(){
     '<button class="opt" id="mBpm"><svg viewBox="0 0 24 24">'+IC.bpm+'</svg><div>速度与摇摆<small>当前 '+state.bpm+' BPM · 摇摆 '+Math.round(state.swing*100)+'%</small></div></button>'+
     '<button class="opt" id="mRename"><svg viewBox="0 0 24 24">'+IC.save+'</svg><div>重命名工程<small>当前：'+esc(state.name)+'</small></div></button>'+
     '<button class="opt" id="mDemo"><svg viewBox="0 0 24 24">'+IC.new+'</svg><div>恢复演示曲 Midnight Neon<small>载入 5 轨示例工程</small></div></button>'+
-    '<div style="font-size:10px;color:var(--dim);text-align:center;margin-top:10px;line-height:1.6">KAGURA STUDIO v2.3 · 全离线 Web Audio<br>数据仅存本机，不联网、不上传</div>');
+    '<button class="opt" id="mGuide"><svg viewBox="0 0 24 24">'+IC.bpm+'</svg><div>新手引导 · 一步步做第一首歌<small>7 步实操，从空白工程到导出 WAV</small></div></button>'+
+    '<div style="font-size:10px;color:var(--dim);text-align:center;margin-top:10px;line-height:1.6">KAGURA STUDIO v3.1 · 全离线 Web Audio<br>数据仅存本机，不联网、不上传</div>');
   $('#shClose').onclick=closeSheet;$('#mSettings').onclick=settingsSheet;$('#mNew').onclick=templateSheet;
+  $('#mGuide').onclick=()=>{closeSheet();if(typeof startOnboarding==='function')startOnboarding(true);};
   $('#mExport').onclick=()=>{closeSheet();exportWav();};$('#mProj').onclick=projectSheet;$('#mAdd').onclick=addTrackSheet;
   $('#mBpm').onclick=bpmSheet;$('#mRename').onclick=renameSheet;
   $('#mDemo').onclick=()=>{if(!confirm('恢复演示曲会覆盖当前工程，确定吗？'))return;
@@ -1829,11 +1880,306 @@ function boot(){
   window.addEventListener('resize',()=>drawRoll());
   try{if(!localStorage.getItem('kagura_seen_v2')){$('#welcome').classList.add('on');localStorage.setItem('kagura_seen_v2','1');}}catch(e){}
   $('#wStart').onclick=()=>$('#welcome').classList.remove('on');
-  $('#wNew').onclick=()=>{$('#welcome').classList.remove('on');templateSheet();};
   renderAll();drawScope();
   if(typeof initStudio==='function')initStudio();
   window.__KAGURA__={state,startPlay,stopPlay,exportWav,renderOffline,projectJSON,mixTrim,getLastOfflineTrim:()=>lastOfflineTrim,setView,menu,settingsSheet,helpSheet,templateSheet,applyOrientation,undo,redo,renderAll,renderBars,renderNoteBar,renderTracks,renderRollTools,renderRollFoot,drawRoll,renderInstUI,renderMix,renderLiveGrid,renderLoopList,renderTlTools,drawTimeline,pushUndo,markDirty,syncNodes,rebuildNodes,getGraph:()=>graph,getBuffers:()=>audioTrackBuffers,
     test:{makeSamplerFromAudio,tlSplit,tlDelete,tlCopyClip,ensureAudioClips}};
+}
+
+/* ==================== Kagura Studio v3.1 · 首次使用分步实操引导 ==================== */
+/* 拼在 app.js 之后、quality.js 之前，同一个 IIFE 内共享 state 与全部引擎函数 */
+
+const gd = {
+  active: false, step: 0, advancing: false, created: false, polished: false, exported: false,
+  exportBase: 0, melodyBase: 0, timer: null, name: '我的第一首歌', bpm: 100,
+  maskObs: null, doneSteps: {}
+};
+
+function gdCount(t) {
+  return t && Array.isArray(t.steps) ? t.steps.filter(Boolean).length : 0;
+}
+function gdAllNotes() {
+  return state.tracks.reduce((n, t) => n + (t.type === 'drums' ? 0 : gdCount(t)), 0);
+}
+function gdNote(t, bar, step, n, v, l) {
+  const i = bar * 16 + step;
+  if (i >= 0 && i < t.steps.length) t.steps[i] = { n, v: v || .8, l: l || 2 };
+}
+function gdLog(action, label, detail) {
+  try { if (typeof studioLog !== 'undefined' && studioLog.record) studioLog.record(action, label, detail); } catch (e) {}
+}
+function gdSaveFlag(done) {
+  try { localStorage.setItem('kagura_onboard_v1', JSON.stringify({ done: !!done, step: gd.step, at: Date.now() })); } catch (e) {}
+}
+
+function gdCreateProject() {
+  const inp = $('#gdName');
+  const name = (inp && inp.value.trim() || '我的第一首歌').slice(0, 40);
+  const bpm = gd.bpm;
+  if (gd.created && !confirm('重新建一个「' + name + '」会替换当前工程，确定吗？')) return;
+  const mk = (id, name, instId, color, vol, fx) => ({
+    id, name, type: instById(instId).engine === 'drums' ? 'drums' : 'inst',
+    instId, color, vol, pan: 0, mute: false, solo: false,
+    fx: fxDef(fx), steps: new Array(state.bars * 16).fill(null)
+  });
+  stopPlay(true);
+  state.name = name; state.bpm = bpm;
+  state.tracks = [
+    mk('gd_d', '808 鼓组', 'drum808', '#f3a257', 78, { reverb: 6 }),
+    mk('gd_b', '原声贝斯', 'bass', '#8b7bf6', 76, { eqLow: 2, comp: 18 }),
+    mk('gd_k', '电钢 Rhodes', 'rhodes', '#43cbb8', 80, { reverb: 24, delay: 8 }),
+    mk('gd_l', '霓虹拨弦', 'pluck', '#f17494', 74, { reverb: 28, delay: 22 })
+  ];
+  state.selId = state.tracks[0].id; state.bar = 0; state.cursorStep = 0; state.playhead = 0;
+  state.liveCells = new Array(16).fill(null);
+  state.arrangement = new Array(state.bars).fill(1);
+  state.masterEQ = { low: -3, mid: 2, high: 4 }; state.masterTrim = 1; state.polished = false;
+  state.rollSel = null; state.rollOct = 3; state.noteOct = 2; state.drum = 0; state.note = 60;
+  state.chordMode = false; state.writeMode = false;
+  undoStack.length = 0; redoStack.length = 0;
+  stepDur = 60 / state.bpm / 4;
+  rebuildNodes(); renderAll(); save();
+  gd.created = true; gd.name = name;
+  gdLog('onboarding', '引导 · 创建第一首作品', { name, bpm, tracks: state.tracks.length });
+  toast('工程已创建 · ' + name);
+}
+
+function gdFillDrums() {
+  const t = state.tracks[0]; if (!t) return;
+  pushUndo();
+  [0, 8].forEach(s => noteDrum(t, s, 0, .95));
+  [4, 12].forEach(s => noteDrum(t, s, 1, .86));
+  for (let i = 0; i < 16; i += 2) noteDrum(t, i, 2, i % 4 ? .34 : .5);
+  renderTracks(); markDirty(); buzz(20);
+}
+function noteDrum(t, s, n, v) { const i = s; if (i < t.steps.length) t.steps[i] = { n, v, l: 1 }; }
+
+function gdFillBass() {
+  const t = state.tracks[1]; if (!t) return;
+  pushUndo();
+  gdNote(t, 0, 0, 33, .9, 4); gdNote(t, 0, 6, 33, .72, 2);
+  gdNote(t, 0, 8, 40, .82, 4); gdNote(t, 0, 14, 40, .68, 2);
+  renderTracks(); renderNoteBar(); markDirty(); buzz(20);
+}
+function gdFillMelody() {
+  const t = state.tracks[2]; if (!t) return;
+  pushUndo();
+  [[0, 57], [4, 60], [8, 64], [12, 69]].forEach(([s, n]) => gdNote(t, 0, s, n, .76, 3));
+  state.selId = t.id; renderTracks(); renderNoteBar(); drawRoll(); markDirty(); buzz(20);
+}
+async function gdDoPolish() {
+  if (typeof polishBusy !== 'undefined' && polishBusy) { toast('正在打磨，稍等一下'); return; }
+  try {
+    const r = await autoPolish({ rounds: 2, resetBaseline: true });
+    if (r) { gd.polished = true; gdLog('onboarding', '引导 · 一键质检打磨', { before: r.before, after: r.after }); }
+  } catch (e) { toast('打磨异常：' + (e && e.message || e)); }
+}
+function gdDoExport() {
+  if (state.playing) stopPlay(true);
+  exportWav();
+  gdLog('onboarding', '引导 · 导出第一首 WAV', { name: state.name });
+}
+
+const GD_STEPS = [
+  {
+    id: 'create', view: 'tracks', title: '第 1 步 · 建你的第一个工程',
+    desc: '给作品起个名字、挑个速度，点「创建我的工程」生成 4 条空白轨道，从演示曲切换到属于你的画布。',
+    tip: '预计 3 分钟完成。每一步都能点「给我灵感」一键铺好，也能直接跳过。',
+    extra: () => '<div class="gd-field"><label>作品名</label><input class="gd-input" id="gdName" value="' + esc(gd.name) + '" maxlength="40"></div>' +
+      '<div class="gd-field"><label>速度</label><div class="gd-bpm">' + [80, 100, 120].map(b =>
+        '<button data-bpm="' + b + '" class="' + (gd.bpm === b ? 'on' : '') + '">' + b + ' BPM</button>').join('') + '</div></div>',
+    check: () => gd.created,
+    primary: '创建我的工程', onPrimary: gdCreateProject
+  },
+  {
+    id: 'drums', view: 'tracks', title: '第 2 步 · 点亮鼓点',
+    desc: '点第一条「808 鼓组」的格子写节拍：第 1 格底鼓、第 5 和第 13 格军鼓、隔一格点一下踩镲。点亮 4 个格子就过关。',
+    tip: '上方「鼓件」可切换底鼓/军鼓/踩镲，每点一格都会立刻试听。',
+    target: '#trackList .track:nth-child(1)',
+    quick: '给我一个基础律动', onQuick: gdFillDrums,
+    check: () => gdCount(state.tracks[0]) >= 4
+  },
+  {
+    id: 'bass', view: 'tracks', title: '第 3 步 · 铺一条低音线',
+    desc: '点第二条「原声贝斯」的格子，用 −/+ 选低音音高，在第 1 小节点两三个格子。有了低音，节奏就有了重量。',
+    tip: '点轨道名字可选中该轨，音高条会跟着切换；也可以先点「给我灵感」看效果再改。',
+    target: '#trackList .track:nth-child(2)',
+    quick: '帮我铺根音', onQuick: gdFillBass,
+    check: () => gdAllNotes() >= 2
+  },
+  {
+    id: 'melody', view: 'roll', title: '第 4 步 · 在卷帘里画旋律',
+    desc: '横轴是 16 个步进，纵轴是音高。点空格加音符，按住拖动可改位置与音高，拖右缘改长短。写 3 个音符就过关。',
+    tip: '开「和弦」后点同一格的不同音高，可以叠多声部和弦。',
+    target: '#rollCanvas',
+    quick: '给个 A 小调琶音', onQuick: gdFillMelody,
+    onEnter: () => {
+      const t = state.tracks[2]; if (t) state.selId = t.id;
+      state.rollOct = 3; state.bar = 0;
+      renderTracks(); renderNoteBar(); renderInstTarget(); setView('roll');
+      gd.melodyBase = gdAllNotes();
+    },
+    check: () => gdAllNotes() - gd.melodyBase >= 3
+  },
+  {
+    id: 'listen', view: 'tracks', title: '第 5 步 · 听一听你的作品',
+    desc: '点金色播放键试听 4 小节。想换感觉可以点顶部 BPM 改速度，或到「混音」页转效果旋钮。',
+    tip: '播放时上方走带会显示当前小节与电平表；满意了再继续。',
+    target: '#playBtn',
+    check: () => state.playing === true
+  },
+  {
+    id: 'polish', view: 'studio', title: '第 6 步 · 让软件自动打磨',
+    desc: '在「打磨」页运行质检，看看六维评分与问题清单，再点「一键智能打磨」自动收紧混音与编曲。',
+    tip: '每轮调整都会保存中间音频与版本节点，可随时回放、A/B 试听或回滚。',
+    target: '#studioTools',
+    quick: '一键质检并打磨', onQuick: gdDoPolish,
+    onEnter: () => {
+      stopPlay(true); setView('studio');
+      gd.polishBase = (typeof studioLog !== 'undefined' ? studioLog.events.filter(e => e.action === 'polish_done').length : 0);
+    },
+    check: () => gd.polished || state.polished === true ||
+      (typeof studioLog !== 'undefined' && studioLog.events.filter(e => e.action === 'polish_done').length > gd.polishBase)
+  },
+  {
+    id: 'export', view: 'studio', title: '第 7 步 · 导出第一首成品',
+    desc: '点下方按钮导出 WAV 混音，也能走右上角菜单 → 导出 WAV。文件会存到手机里，作品同时自动保存在本机。',
+    tip: '导出的 WAV 包含全部轨道与效果器，可直接分享或导出到音乐App。',
+    target: '#menuBtn',
+    quick: '导出 WAV 成品', onQuick: gdDoExport,
+    onEnter: () => { gd.exportBase = (typeof studioLog !== 'undefined' ? studioLog.events.filter(e => e.action === 'export').length : 0); },
+    check: () => gd.exported ||
+      (typeof studioLog !== 'undefined' && studioLog.events.filter(e => e.action === 'export').length > gd.exportBase) ||
+      /导出成功/.test(($('#toast') || {}).textContent || '')
+  }
+];
+
+function gdApplyHighlight(force) {
+  if (!force && $('.gd-hi')) return;
+  $$('.gd-hi').forEach(el => el.classList.remove('gd-hi'));
+  if (!gd.active) return;
+  const st = GD_STEPS[gd.step];
+  if (!st || !st.target) return;
+  const el = $(st.target);
+  if (!el) return;
+  const hi = el.closest('.roll-wrap,.track') || el;
+  hi.classList.add('gd-hi');
+}
+function gdRender() {
+  if (!gd.active) return;
+  const st = GD_STEPS[gd.step], card = $('#gdCard');
+  const dots = GD_STEPS.map((_, i) => '<i class="' + (i < gd.step ? 'done' : i === gd.step ? 'on' : '') + '"></i>').join('');
+  card.innerHTML =
+    '<div class="gd-top"><span class="gd-step">新手引导 · ' + (gd.step + 1) + ' / ' + GD_STEPS.length + '</span>' +
+      '<div class="gd-dots">' + dots + '</div><button class="gd-x" id="gdX" title="退出引导">×</button></div>' +
+    '<div class="gd-title">' + st.title + '</div>' +
+    '<div class="gd-desc">' + st.desc + '</div>' +
+    (st.extra ? '<div class="gd-extra">' + st.extra() + '</div>' : '') +
+    (st.tip ? '<div class="gd-tip">' + st.tip + '</div>' : '') +
+    '<div class="gd-actions">' +
+      (st.onPrimary ? '<button class="mini-btn gd-main" id="gdPrimary">' + st.primary + '</button>' : '') +
+      (st.onQuick ? '<button class="mini-btn gd-main" id="gdQuick">' + st.quick + '</button>' : '') +
+      (gd.step > 0 ? '<button class="mini-btn gd-ghost" id="gdPrev">上一步</button>' : '') +
+      (gd.step < GD_STEPS.length - 1 ? '<button class="mini-btn gd-ghost" id="gdSkip">跳过此步</button>' : '') +
+    '</div>';
+  $('#gdX').onclick = () => gdExit(false);
+  if (st.onPrimary) {
+    $$('#gdCard .gd-bpm button').forEach(b => b.onclick = () => {
+      gd.bpm = +b.dataset.bpm; $$('#gdCard .gd-bpm button').forEach(x => x.classList.toggle('on', x === b));
+    });
+    $('#gdPrimary').onclick = st.onPrimary;
+  }
+  if (st.onQuick) $('#gdQuick').onclick = st.onQuick;
+  if ($('#gdPrev')) $('#gdPrev').onclick = () => gdGoto(gd.step - 1);
+  if ($('#gdSkip')) $('#gdSkip').onclick = () => {
+    gd.doneSteps[gd.step] = true; gdLog('onboarding', '引导 · 跳过 ' + st.title);
+    toast('已跳过，继续下一步'); gdGoto(gd.step + 1);
+  };
+  gdApplyHighlight(true);
+  if (st.target) {
+    const el = $(st.target);
+    if (el) {
+      const hi = el.closest('.roll-wrap,.track') || el;
+      try { hi.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    }
+  }
+}
+function gdGoto(i) {
+  if (!gd.active) return;
+  if (i >= GD_STEPS.length) { gdFinish(); return; }
+  gd.step = Math.max(0, i); gd.advancing = false;
+  const st = GD_STEPS[gd.step];
+  if (st.onEnter) st.onEnter();
+  else if (st.view && state.view !== st.view) setView(st.view);
+  gdRender();
+}
+function gdFinish() {
+  gd.active = false; clearInterval(gd.timer); gd.timer = null;
+  $$('.gd-hi').forEach(el => el.classList.remove('gd-hi'));
+  $('#gdShade').classList.remove('on'); $('#gdCard').classList.remove('on');
+  gdSaveFlag(true);
+  gdLog('onboarding', '引导完成 · 第一首作品已导出', { name: state.name, tracks: state.tracks.length });
+  const rep = (typeof lastReport !== 'undefined') ? lastReport : null;
+  const card = $('#gdCard');
+  card.innerHTML =
+    '<div class="gd-top"><span class="gd-step">完成 · 1 / 1</span><div class="gd-dots">' +
+      GD_STEPS.map(() => '<i class="done"></i>').join('') + '</div><button class="gd-x" id="gdX">×</button></div>' +
+    '<div class="gd-title">第一首作品完成</div>' +
+    '<div class="gd-desc">「' + esc(state.name) + '」已导出 WAV 并自动保存在本机。' +
+      (rep ? '质检评分 ' + rep.score.total + ' 分，' + rep.issues.length + ' 项待优化。' : '') +
+      ' 接下来可以录人声、用钢琴变调，或到「打磨」跑一轮自动优化。</div>' +
+    '<div class="gd-actions"><button class="mini-btn gd-main" id="gdDone">完成引导</button>' +
+      '<button class="mini-btn" id="gdReplay">再听一遍</button></div>';
+  card.classList.add('on'); $('#gdShade').classList.add('on');
+  const gdCloseFinish = () => { card.classList.remove('on'); $('#gdShade').classList.remove('on'); $('#toast').classList.remove('gd-up'); };
+  $('#gdX').onclick = gdCloseFinish;
+  $('#gdDone').onclick = () => { gdCloseFinish(); toast('引导完成 · 尽情创作吧'); };
+  $('#gdReplay').onclick = () => { gdCloseFinish(); startPlay(); };
+  buzz(45);
+}
+function gdTick() {
+  if (!gd.active || gd.advancing) return;
+  gdApplyHighlight();
+  const st = GD_STEPS[gd.step];
+  let ok = false;
+  try { ok = !!st.check(); } catch (e) { ok = false; }
+  if (!ok) return;
+  gd.advancing = true; gd.doneSteps[gd.step] = true;
+  gdLog('onboarding', '引导完成 · ' + st.title, { step: gd.step + 1 });
+  buzz(22); toast('完成 · ' + st.title.replace(/^第 \d+ 步 · /, ''));
+  const at = gd.step;
+  setTimeout(() => { if (gd.active && gd.step === at) gdGoto(at + 1); }, 720);
+}
+function gdExit(completed) {
+  gd.active = false; clearInterval(gd.timer); gd.timer = null;
+  $$('.gd-hi').forEach(el => el.classList.remove('gd-hi'));
+  $('#gdShade').classList.remove('on'); $('#gdCard').classList.remove('on');
+  $('#toast').classList.remove('gd-up');
+  gdSaveFlag(completed);
+}
+function startOnboarding(fresh) {
+  if ($('#welcome')) $('#welcome').classList.remove('on');
+  $('#toast').classList.add('gd-up');
+  gd.active = false; clearInterval(gd.timer);
+  if (fresh !== false) {
+    gd.step = 0; gd.created = false; gd.polished = false; gd.exported = false;
+    gd.doneSteps = {}; gd.advancing = false;
+  }
+  gd.active = true;
+  $('#gdShade').classList.add('on'); $('#gdCard').classList.add('on');
+  if (!gd.maskObs && typeof MutationObserver !== 'undefined') {
+    gd.maskObs = new MutationObserver(() => {
+      const c = $('#gdCard');
+      if (c) c.classList.toggle('gd-hidden', $('#mask').classList.contains('on'));
+    });
+    gd.maskObs.observe($('#mask'), { attributes: true, attributeFilter: ['class'] });
+  }
+  gdGoto(gd.step);
+  gd.timer = setInterval(gdTick, 200);
+}
+function initOnboarding() {
+  const g = $('#wGuide');
+  if (g) g.onclick = () => startOnboarding(true);
 }
 
 /* ==================== Kagura Studio v3.0 · 质检 / 自主打磨 / 制作过程录制 ==================== */
@@ -2545,10 +2891,13 @@ function initStudio() {
 }
 
 boot();
+if (typeof initOnboarding === 'function') initOnboarding();
 Object.assign(window.__KAGURA__, {
   analyzeProject, analyzeBuffer, diagnose, scoreOf, autoPolish, applyDiagnosis,
   studioLog, quickCheck, renderOffline, updateStudioUI, studioTools, encodeWav, toBase64,
   downsampleMono, encodeMonoWavB64, renderScoreCard,
+  startOnboarding: typeof startOnboarding === 'function' ? startOnboarding : null,
+  getOnboardingState: () => (typeof gd !== 'undefined' ? { active: gd.active, step: gd.step, doneSteps: Object.assign({}, gd.doneSteps) } : null),
   getLastReport: () => lastReport, setGuardian: v => { guardian = !!v; },
   getStudioFlags: () => ({ guardian, polishBusy, liveBusy, playing: state.playing, timer: !!liveCheckTimer, lastEditAt: studioLog.lastEditAt, now: Date.now() })
 });

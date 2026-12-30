@@ -149,9 +149,11 @@ const templates = [
 const DATA = { instruments, drums, loops, smartStyles, templates, demo };
 const tpl = fs.readFileSync(path.join(SRC, 'template.html'), 'utf8');
 const core = fs.readFileSync(path.join(SRC, 'app.js'), 'utf8');
+const oPath = path.join(SRC, 'onboarding.js');
+const onboarding = fs.existsSync(oPath) ? fs.readFileSync(oPath, 'utf8') : '';
 const qPath = path.join(SRC, 'quality.js');
 const quality = fs.existsSync(qPath) ? fs.readFileSync(qPath, 'utf8') : '';
-const js = core + '\n' + (quality ? quality : '})();');
+const js = core + '\n' + onboarding + '\n' + (quality ? quality : '})();');
 const html = tpl.replace('__APP_JS__', () => js).replace('__DATA_JSON__', () => JSON.stringify(DATA));
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.mkdirSync(path.dirname(PREVIEW), { recursive: true });

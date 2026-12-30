@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const DATA=__DATA_JSON__;
-const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const $=s=>document.querySelector(s), $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rrect=(x,a,b,w,h,r)=>{if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h);};
 const NOTE=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -1167,8 +1167,10 @@ function helpSheet(){
      ['录音与效果器','「混音」页每轨有 7 个效果旋钮（EQ/压缩/失真/延迟/混响），FX 键旁通；红键录音写入时间线。'],
      ['导出与设置','菜单可新建模板、导出/导入工程文本、导出 WAV、改横竖屏。工程自动保存在本机。']]
      .map(x=>'<div class="wstep"><i>?</i><div><b>'+x[0]+'</b><small>'+x[1]+'</small></div></div>').join('')+
-    '<button class="opt" id="hSet" style="margin-top:12px;justify-content:center">打开屏幕方向设置</button>');
+    '<button class="opt" id="hGuide" style="margin-top:12px;justify-content:center">重开新手引导 · 一步步做第一首歌</button>'+
+    '<button class="opt" id="hSet" style="justify-content:center">打开屏幕方向设置</button>');
   $('#shClose').onclick=closeSheet;$('#hSet').onclick=settingsSheet;
+  $('#hGuide').onclick=()=>{closeSheet();if(typeof startOnboarding==='function')startOnboarding(true);};
 }
 function templateSheet(){
   openSheet('<div class="sheet-h"><b>新建工程 · 选模板</b><button class="icon-btn" id="shClose">×</button></div>'+
@@ -1190,8 +1192,10 @@ function menu(){
     '<button class="opt" id="mBpm"><svg viewBox="0 0 24 24">'+IC.bpm+'</svg><div>速度与摇摆<small>当前 '+state.bpm+' BPM · 摇摆 '+Math.round(state.swing*100)+'%</small></div></button>'+
     '<button class="opt" id="mRename"><svg viewBox="0 0 24 24">'+IC.save+'</svg><div>重命名工程<small>当前：'+esc(state.name)+'</small></div></button>'+
     '<button class="opt" id="mDemo"><svg viewBox="0 0 24 24">'+IC.new+'</svg><div>恢复演示曲 Midnight Neon<small>载入 5 轨示例工程</small></div></button>'+
-    '<div style="font-size:10px;color:var(--dim);text-align:center;margin-top:10px;line-height:1.6">KAGURA STUDIO v2.3 · 全离线 Web Audio<br>数据仅存本机，不联网、不上传</div>');
+    '<button class="opt" id="mGuide"><svg viewBox="0 0 24 24">'+IC.bpm+'</svg><div>新手引导 · 一步步做第一首歌<small>7 步实操，从空白工程到导出 WAV</small></div></button>'+
+    '<div style="font-size:10px;color:var(--dim);text-align:center;margin-top:10px;line-height:1.6">KAGURA STUDIO v3.1 · 全离线 Web Audio<br>数据仅存本机，不联网、不上传</div>');
   $('#shClose').onclick=closeSheet;$('#mSettings').onclick=settingsSheet;$('#mNew').onclick=templateSheet;
+  $('#mGuide').onclick=()=>{closeSheet();if(typeof startOnboarding==='function')startOnboarding(true);};
   $('#mExport').onclick=()=>{closeSheet();exportWav();};$('#mProj').onclick=projectSheet;$('#mAdd').onclick=addTrackSheet;
   $('#mBpm').onclick=bpmSheet;$('#mRename').onclick=renameSheet;
   $('#mDemo').onclick=()=>{if(!confirm('恢复演示曲会覆盖当前工程，确定吗？'))return;
@@ -1436,7 +1440,6 @@ function boot(){
   window.addEventListener('resize',()=>drawRoll());
   try{if(!localStorage.getItem('kagura_seen_v2')){$('#welcome').classList.add('on');localStorage.setItem('kagura_seen_v2','1');}}catch(e){}
   $('#wStart').onclick=()=>$('#welcome').classList.remove('on');
-  $('#wNew').onclick=()=>{$('#welcome').classList.remove('on');templateSheet();};
   renderAll();drawScope();
   if(typeof initStudio==='function')initStudio();
   window.__KAGURA__={state,startPlay,stopPlay,exportWav,renderOffline,projectJSON,mixTrim,getLastOfflineTrim:()=>lastOfflineTrim,setView,menu,settingsSheet,helpSheet,templateSheet,applyOrientation,undo,redo,renderAll,renderBars,renderNoteBar,renderTracks,renderRollTools,renderRollFoot,drawRoll,renderInstUI,renderMix,renderLiveGrid,renderLoopList,renderTlTools,drawTimeline,pushUndo,markDirty,syncNodes,rebuildNodes,getGraph:()=>graph,getBuffers:()=>audioTrackBuffers,

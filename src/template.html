@@ -221,19 +221,63 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
   color:var(--gold-hi);font-size:12px;font-weight:600;opacity:0;pointer-events:none;
   transition:opacity .22s,transform .25s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.gd-up{bottom:auto;top:calc(var(--safe-t) + 152px)}
 #welcome{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:20px;
-  background:radial-gradient(ellipse at 50% 20%,rgba(233,185,110,.14),transparent 60%),rgba(7,8,12,.96)}
+  background:radial-gradient(ellipse at 50% 20%,rgba(233,185,110,.16),transparent 60%),rgba(7,8,12,.97)}
 #welcome.on{display:flex}
-.wcard{width:100%;max-width:420px;padding:24px 22px;border-radius:22px;border:1px solid var(--line2);
-  background:linear-gradient(160deg,#1c2030,#10121a);box-shadow:0 24px 60px rgba(0,0,0,.6)}
-.wcard h1{font-size:24px;margin:12px 0 4px;letter-spacing:.5px}
+.wcard{width:100%;max-width:420px;padding:22px 20px;border-radius:22px;border:1px solid var(--line2);
+  background:linear-gradient(160deg,#1c2030,#10121a);box-shadow:0 24px 60px rgba(0,0,0,.6);max-height:90vh;overflow-y:auto}
+.wcard h1{font-size:23px;margin:10px 0 6px;letter-spacing:.5px}
 .wcard .sub{font-size:11px;color:var(--gold);letter-spacing:1.2px}
-.wstep{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.wcard .lead{font-size:11px;color:var(--muted);line-height:1.65;margin:0 0 12px}
+.wstep{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
 .wstep i{width:22px;height:22px;border-radius:50%;background:var(--gold-soft);border:1px solid rgba(233,185,110,.4);
   color:var(--gold-hi);font-size:11px;font-style:normal;font-weight:800;display:grid;place-items:center;flex-shrink:0}
 .wstep b{font-size:12px;display:block}.wstep small{font-size:10px;color:var(--muted);display:block;margin-top:2px;line-height:1.5}
 .wbtns{display:flex;gap:8px;margin-top:16px}
 .wbtns .mini-btn{flex:1;justify-content:center;padding:11px}
+.wbtns .mini-btn.gold{background:linear-gradient(145deg,#f7dcab,#d9a257);color:#1a1206;border-color:transparent;font-weight:750}
+/* 首次使用分步实操引导 */
+#gdShade{position:fixed;inset:0;z-index:45;pointer-events:none;background:rgba(4,5,10,.66);display:none}
+#gdShade.on{display:block}
+#gdCard{position:fixed;left:50%;bottom:calc(14px + var(--safe-b));transform:translateX(-50%);z-index:55;
+  width:calc(100% - 24px);max-width:460px;display:none;padding:14px 15px 13px;border-radius:18px;
+  background:linear-gradient(160deg,#212638,#121520);border:1px solid rgba(233,185,110,.4);
+  box-shadow:0 18px 50px rgba(0,0,0,.62),0 0 0 1px rgba(233,185,110,.1);animation:gdIn .28s cubic-bezier(.22,1,.36,1)}
+#gdCard.on{display:block}
+#gdCard.gd-hidden{opacity:0;pointer-events:none}
+@keyframes gdIn{from{opacity:0;transform:translateX(-50%) translateY(22px) scale(.98)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+.gd-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.gd-step{font-size:10px;font-weight:750;letter-spacing:.8px;color:var(--gold-hi);white-space:nowrap}
+.gd-dots{display:flex;gap:4px;flex:1}
+.gd-dots i{width:14px;height:3px;border-radius:3px;background:rgba(255,255,255,.16);transition:background .2s,width .2s}
+.gd-dots i.on{background:var(--gold);width:22px}
+.gd-dots i.done{background:var(--teal)}
+.gd-x{width:24px;height:24px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+  color:var(--muted);font-size:14px;line-height:1;display:grid;place-items:center;flex-shrink:0}
+.gd-title{font-size:15px;font-weight:700;letter-spacing:.2px;margin-bottom:4px}
+.gd-desc{font-size:11px;color:#c5cadb;line-height:1.6}
+.gd-extra{margin-top:10px}
+.gd-field{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.gd-field label{font-size:10px;color:var(--muted);width:48px;flex-shrink:0}
+.gd-input{flex:1;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid var(--line2);font-size:12px;font-weight:600}
+.gd-bpm{display:flex;gap:6px;flex:1}
+.gd-bpm button{flex:1;padding:7px 0;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.04);
+  color:var(--muted);font-size:11px;font-weight:650}
+.gd-bpm button.on{border-color:rgba(233,185,110,.5);background:var(--gold-soft);color:var(--gold-hi)}
+.gd-tip{font-size:10px;color:var(--gold);background:var(--gold-soft);border-radius:9px;padding:7px 9px;line-height:1.55;margin-top:8px}
+.gd-actions{display:flex;gap:6px;align-items:center;margin-top:11px;flex-wrap:wrap}
+.gd-actions .mini-btn{padding:8px 11px;font-size:11px}
+.gd-actions .gd-main{background:linear-gradient(145deg,#f7dcab,#d9a257);color:#1a1206;border-color:transparent;font-weight:750}
+.gd-actions .gd-ghost{color:var(--muted);padding:8px 8px}
+.gd-hi{position:relative;z-index:46!important;box-shadow:0 0 0 2px var(--gold),0 0 0 6px rgba(233,185,110,.16),0 0 26px rgba(233,185,110,.5)!important;
+  animation:gdPulse 1.6s ease-in-out infinite}
+@keyframes gdPulse{0%,100%{box-shadow:0 0 0 2px var(--gold),0 0 0 6px rgba(233,185,110,.14),0 0 22px rgba(233,185,110,.42)!important}
+  50%{box-shadow:0 0 0 2px var(--gold-hi),0 0 0 10px rgba(233,185,110,.06),0 0 32px rgba(233,185,110,.68)!important}}
+#app.orient-landscape #gdCard{left:auto;right:12px;bottom:calc(10px + var(--safe-b));transform:none;width:330px;padding:11px 13px}
+#app.orient-landscape #gdCard.on{animation:gdInLand .26s cubic-bezier(.22,1,.36,1)}
+@keyframes gdInLand{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+#app.orient-landscape .gd-desc{line-height:1.45}#app.orient-landscape .gd-actions{margin-top:8px}
 /* landscape */
 #app.orient-landscape{max-width:none}
 #app.orient-landscape .hdr{padding:5px 12px 2px}
@@ -378,15 +422,18 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
     <button data-v="mix"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>混音</button>
     <button data-v="studio"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/></svg>打磨</button>
   </nav>
+  <div id="gdShade"></div>
+  <div id="gdCard"></div>
 </div>
 
 <div id="welcome"><div class="wcard">
-  <div class="sub">KAGURA STUDIO · 离线音乐制作</div>
-  <h1>手机上的录音室</h1>
-  <div class="wstep"><i>1</i><div><b>先点金色播放键</b><small>内置演示曲 Midnight Neon，马上能听到 5 轨成品效果</small></div></div>
-  <div class="wstep"><i>2</i><div><b>点格子改音乐</b><small>「编排」写节奏，「卷帘」拉长/挪动音符，「乐器」直接弹奏</small></div></div>
-  <div class="wstep"><i>3</i><div><b>录音与导出</b><small>红键录音，菜单里导出 WAV；右上角「?」随时看操作说明</small></div></div>
-  <div class="wbtns"><button class="mini-btn gold" id="wStart">开始体验</button><button class="mini-btn" id="wNew">新建工程</button></div>
+  <div class="sub">KAGURA STUDIO · 首次使用</div>
+  <h1>做出你的第一首歌</h1>
+  <p class="lead">跟着 7 步实操引导，从空白工程开始，亲手完成节奏、低音、旋律、试听、智能打磨，直到导出 WAV。每步都能点「给我灵感」偷懒，也能随时跳过。</p>
+  <div class="wstep"><i>1</i><div><b>定名字与速度 → 写鼓点</b><small>先建工程，再在编排页点亮节奏格</small></div></div>
+  <div class="wstep"><i>2</i><div><b>铺低音 → 卷帘拉旋律</b><small>用贝斯托住律动，在钢琴卷帘画音符</small></div></div>
+  <div class="wstep"><i>3</i><div><b>试听 → 质检打磨 → 导出</b><small>听效果、让软件自动修混音，最后保存成品</small></div></div>
+  <div class="wbtns"><button class="mini-btn gold" id="wGuide">开始跟着做</button><button class="mini-btn" id="wStart">先自己逛逛</button></div>
 </div></div>
 <div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>

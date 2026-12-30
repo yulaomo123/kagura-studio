@@ -707,10 +707,13 @@ function initStudio() {
 }
 
 boot();
+if (typeof initOnboarding === 'function') initOnboarding();
 Object.assign(window.__KAGURA__, {
   analyzeProject, analyzeBuffer, diagnose, scoreOf, autoPolish, applyDiagnosis,
   studioLog, quickCheck, renderOffline, updateStudioUI, studioTools, encodeWav, toBase64,
   downsampleMono, encodeMonoWavB64, renderScoreCard,
+  startOnboarding: typeof startOnboarding === 'function' ? startOnboarding : null,
+  getOnboardingState: () => (typeof gd !== 'undefined' ? { active: gd.active, step: gd.step, doneSteps: Object.assign({}, gd.doneSteps) } : null),
   getLastReport: () => lastReport, setGuardian: v => { guardian = !!v; },
   getStudioFlags: () => ({ guardian, polishBusy, liveBusy, playing: state.playing, timer: !!liveCheckTimer, lastEditAt: studioLog.lastEditAt, now: Date.now() })
 });

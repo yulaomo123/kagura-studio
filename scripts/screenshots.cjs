@@ -35,7 +35,9 @@ class CDP {
     await c.eval('localStorage.clear()'); await c.send('Page.reload'); await sleep(700);
 
     await c.shot('01-welcome.png');
-    await c.eval('document.querySelector("#wStart").click()');
+    await c.eval('document.querySelector("#wGuide").click()');
+    await c.shot('19-onboard.png');
+    await c.eval('document.querySelector("#gdX").click()');
     await c.shot('02-tracks.png');
 
     await c.eval('window.__KAGURA__.setView("roll")');
